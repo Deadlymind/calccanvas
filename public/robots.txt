@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://calccanvas.deadlymind.com/sitemap.xml
