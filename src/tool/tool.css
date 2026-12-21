@@ -1,10 +1,16 @@
 .calccanvas {
-  padding-block: 32px;
+  --cc-danger: #ac2c3b;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: clamp(18px, 2.5vw, 32px);
   font-size: 14px;
+  overflow-wrap: anywhere;
 }
-.calccanvas .cc-head > div,
-.calccanvas .cc-file > label {
-  margin-right: auto;
+.dark .calccanvas {
+  --cc-danger: #ffacb4;
+  color-scheme: dark;
+}
+.calccanvas .cc-head > div {
+  flex: 1 1 390px;
 }
 .calccanvas h1 {
   font-size: clamp(26px, 3vw, 36px);
@@ -20,22 +26,50 @@
   align-items: start;
 }
 .calccanvas .cc-editor {
+  container-type: inline-size;
   padding: clamp(12px, 2vw, 24px);
 }
+.calccanvas :is(.cc-editor, .cc-preview) {
+  min-width: 0;
+  scroll-margin-block-start: 16px;
+}
 .calccanvas .cc-file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   font-weight: 620;
 }
+.calccanvas .cc-file > label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
 .calccanvas .cc-file .field {
-  width: auto;
+  max-width: 12rem;
+}
+.calccanvas .cc-history {
+  gap: 6px;
+  margin-top: 8px;
+}
+.calccanvas .cc-history button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  padding-inline: 8px;
+}
+.calccanvas .cc-jump {
+  display: none;
+  margin-inline-start: auto;
+  color: var(--accent);
+  padding-inline: 10px;
 }
 .calccanvas .cc-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 5px;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 14px;
-  margin: 18px 0;
+  margin: 10px 0 16px;
 }
 .calccanvas .cc-tabs button {
   display: flex;
@@ -43,6 +77,7 @@
   align-items: center;
   justify-content: center;
   padding: 9px 3px;
+  min-width: 0;
   border-radius: 9px;
   font-weight: 650;
   color: var(--muted);
@@ -50,8 +85,8 @@
 }
 .calccanvas .cc-tabs button[aria-pressed="true"] {
   background: var(--panel);
-  box-shadow: 0 1px 4px #16131926;
-  color: var(--ink);
+  box-shadow: 0 1px 4px #16131926, inset 0 -2px var(--accent);
+  color: var(--accent);
 }
 .calccanvas svg {
   width: 16px;
@@ -68,17 +103,22 @@
   border-radius: 13px;
   min-width: 0;
 }
+.calccanvas .cc-item:has(.cc-body) {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+}
 .calccanvas .cc-trigger {
   width: 100%;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 10px;
-  text-align: left;
-  padding: 14px;
+  text-align: start;
+  padding: 13px 14px;
+  border-radius: 12px;
   cursor: pointer;
 }
 .calccanvas .cc-trigger b {
-  margin-right: auto;
+  margin-inline-end: auto;
   overflow-wrap: anywhere;
 }
 .calccanvas .cc-trigger span {
@@ -87,13 +127,18 @@
 }
 .calccanvas .cc-trigger small {
   color: var(--muted);
+  font-size: 12px;
   text-transform: capitalize;
+}
+.calccanvas .cc-trigger[aria-expanded="true"] {
+  border-radius: 12px 12px 0 0;
+  background: var(--soft);
 }
 .calccanvas .cc-trigger[aria-expanded="true"] svg {
   transform: rotate(45deg);
 }
 .calccanvas .cc-body {
-  padding: 4px 14px 14px;
+  padding: 14px;
 }
 .calccanvas .cc-opt,
 .calccanvas .cc-cols {
@@ -107,6 +152,7 @@
 }
 .calccanvas .cc-editor label:not(.row) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
   font-size: 13px;
@@ -117,9 +163,24 @@
   min-width: 0;
   font-size: 14px;
   font-weight: 440;
+  border-color: color-mix(in srgb, var(--muted) 22%, var(--line));
+}
+.calccanvas input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+.calccanvas .field:is(:invalid, [aria-invalid="true"]) {
+  border-color: var(--cc-danger);
+}
+.calccanvas .cc-cols label.row {
+  min-height: 42px;
+  flex-wrap: nowrap;
+  cursor: pointer;
 }
 .calccanvas input[type="checkbox"] {
   accent-color: var(--accent);
+  width: 20px;
+  height: 20px;
+  flex: none;
 }
 .calccanvas .cc-add {
   border-style: dashed;
@@ -127,17 +188,22 @@
   color: var(--accent);
   padding: 14px;
 }
-.calccanvas .cc-move .btn {
+.calccanvas .cc-move {
+  gap: 7px;
+}
+.calccanvas :is(.cc-move, .cc-opt) .btn {
   padding: 7px 10px;
 }
 .calccanvas .cc-move .btn:last-child {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .calccanvas .cc-preview {
   border-radius: 18px;
   display: grid;
-  gap: 18px;
-  padding: 22px clamp(14px, 4vw, 60px) clamp(18px, 4vw, 60px);
+  grid-template-columns: minmax(0, 570px);
+  justify-content: center;
+  gap: 14px;
+  padding: 18px clamp(12px, 2.4vw, 40px) 24px;
   background:
     linear-gradient(143deg, var(--soft), transparent),
     repeating-linear-gradient(
@@ -150,9 +216,8 @@
 }
 .calccanvas iframe {
   display: block;
+  color-scheme: light;
   width: 100%;
-  max-width: 570px;
-  justify-self: center;
   background: white;
   border-radius: 18px;
   box-shadow: 0 22px 65px #44302220;
@@ -166,30 +231,48 @@
 }
 .calccanvas .cc-label i {
   display: block;
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #309666;
+  background: var(--accent);
 }
-.calccanvas .cc-error {
-  padding: 20px;
+.calccanvas :is(.cc-error, [role="alert"]) {
+  padding: 12px 14px;
   border-radius: 10px;
-  background: var(--panel);
+  color: var(--cc-danger);
+  background: color-mix(in srgb, var(--cc-danger) 8%, var(--panel));
+  border-inline-start: 3px solid;
+}
+.calccanvas .cc-editor > [role="alert"] {
+  margin-block-start: 10px;
+}
+.calccanvas input[type="color"] {
+  cursor: pointer;
+  height: 40px;
 }
 .calccanvas .cc-swatch {
-  height: 31px;
-  width: 31px;
+  height: 36px;
+  width: 36px;
   border-radius: 50%;
   cursor: pointer;
   border: 2px solid var(--panel);
-  outline: 1px solid var(--line);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.calccanvas .cc-swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.calccanvas .cc-swatch:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
 }
 .calccanvas dialog {
   margin: auto;
   background: var(--panel);
   color: inherit;
-  width: min(90vw, 530px);
-  padding: 24px;
+  width: min(94vw, 530px);
+  max-height: 92dvh;
+  padding: clamp(16px, 4vw, 24px);
   border-radius: 18px;
 }
 .calccanvas dialog::backdrop {
@@ -203,9 +286,129 @@
 .calccanvas dialog textarea {
   font-family: var(--mono);
   margin: 16px 0;
+  max-height: 36dvh;
+  resize: vertical;
+}
+.calccanvas dialog [role="status"] {
+  color: var(--accent);
+  margin-block-end: 16px;
+}
+@media (hover: hover) {
+  .calccanvas .cc-tabs button:hover,
+  .calccanvas .cc-trigger:hover {
+    color: var(--accent);
+    background: var(--soft);
+  }
+  .calccanvas .cc-swatch:hover {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .calccanvas :is(.cc-move, .cc-opt) .btn:last-child:enabled:hover {
+    color: var(--cc-danger);
+    border-color: currentColor;
+    background: color-mix(in srgb, var(--cc-danger) 8%, var(--panel));
+  }
+}
+@media (min-width: 841px) and (min-height: 660px) {
+  .calccanvas .cc-preview {
+    position: sticky;
+    top: 16px;
+  }
+  .calccanvas iframe {
+    max-height: calc(100dvh - 120px);
+  }
 }
 @media (max-width: 840px) {
   .calccanvas .cc-main {
     grid-template-columns: 100%;
+  }
+  .calccanvas .cc-jump {
+    display: inline-flex;
+  }
+  .calccanvas .cc-label .cc-jump {
+    flex: none;
+    max-width: 45%;
+  }
+  .calccanvas .cc-preview {
+    padding: 12px;
+    gap: 10px;
+  }
+}
+@media (max-width: 840px), (pointer: coarse) {
+  .calccanvas :is(.btn, .field, .cc-tabs button, input[type="color"]) {
+    min-height: 44px;
+  }
+  .calccanvas .field {
+    font-size: 16px;
+    padding-inline: 8px;
+  }
+  .calccanvas .cc-swatch,
+  .calccanvas :is(.cc-opt, .cc-move) .btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .calccanvas .cc-head > div {
+    flex-basis: 100%;
+  }
+  .calccanvas .cc-head > .btn {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+  }
+}
+@container (max-width: 420px) {
+  .calccanvas .cc-file,
+  .calccanvas .cc-file label {
+    gap: 6px;
+  }
+  .calccanvas .cc-file .btn {
+    padding-inline: 8px;
+  }
+  .calccanvas .cc-file .btn svg {
+    display: none;
+  }
+  .calccanvas .cc-opt,
+  .calccanvas .cc-cols {
+    column-gap: 8px;
+  }
+  .calccanvas .cc-body,
+  .calccanvas .cc-trigger {
+    padding: 11px;
+  }
+}
+@container (max-width: 330px) {
+  .calccanvas .cc-file {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .calccanvas .cc-file > label {
+    grid-column: 1 / -1;
+  }
+  .calccanvas .cc-file .btn svg {
+    display: block;
+  }
+  .calccanvas .cc-history {
+    gap: 3px;
+  }
+  .calccanvas .cc-history .btn {
+    padding-inline: 5px;
+  }
+  .calccanvas .cc-history button svg,
+  .calccanvas .cc-tabs button svg {
+    display: none;
+  }
+  .calccanvas .cc-move {
+    gap: 4px;
+  }
+  .calccanvas .cc-move .btn {
+    padding-inline: 5px;
+  }
+  .calccanvas .cc-move .btn:not([aria-label]) svg {
+    display: none;
+  }
+  .calccanvas .cc-opt {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .calccanvas .cc-opt label:first-child {
+    grid-column: 1 / -1;
   }
 }

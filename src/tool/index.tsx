@@ -1,4 +1,5 @@
 "use client";
+import { localized } from "../app/language";
 import { useRef, useState } from "react";
 import {
   Plus,
@@ -14,6 +15,8 @@ import {
   SlidersHorizontal,
   Settings2,
   Palette,
+  Undo2,
+  Redo2,
 } from "lucide-react";
 import {
   templates,
@@ -21,12 +24,15 @@ import {
   widget,
   embed,
   moneyCodes,
+  locales,
   check,
   type Item,
   type Config,
 } from "./model";
 import { download } from "./files";
 import "./tool.css";
+
+type Snapshot = { config: Config; preset: string; open: number; tab: string };
 
 function NumberBox({
   value,
@@ -60,16 +66,38 @@ export default function CalcCanvas() {
     [tab, changeTab] = useState("Items"),
     [message, tell] = useState(""),
     [copied, copy] = useState(false),
+    [manual, setManual] = useState(false),
+    [past, setPast] = useState<Snapshot[]>([]),
+    [future, setFuture] = useState<Snapshot[]>([]),
     [preset, setPreset] = useState("Photography");
   const file = useRef<HTMLInputElement>(null),
     modal = useRef<HTMLDialogElement>(null);
   const { items } = config;
+  const current = { config, preset, open, tab };
+  function remember() {
+    setPast([...past.slice(-49), current]);
+    setFuture([]);
+  }
+  function stepBackOrForward(back: boolean) {
+    const entries = back ? past : future;
+    const entry = entries.at(-1);
+    if (!entry) return;
+    setPast(back ? past.slice(0, -1) : [...past, current]);
+    setFuture(back ? [...future, current] : future.slice(0, -1));
+    set(entry.config);
+    setPreset(entry.preset);
+    choose(entry.open);
+    changeTab(entry.tab);
+    tell("");
+  }
   function change(next: Partial<Config>) {
+    remember();
     setPreset("");
     set({ ...config, ...next });
     tell("");
   }
   function replace(c: Config, key = "") {
+    remember();
     set(c);
     choose(0);
     setPreset(key);
@@ -89,12 +117,17 @@ export default function CalcCanvas() {
   }
   async function load(f?: File) {
     if (!f) return;
+    if (f.size > 1_000_000) {
+      tell("Choose a CalcCanvas project no larger than 1 MB.");
+      return;
+    }
     try {
-      if (f.size > 1000000) throw Error();
       const c = check(JSON.parse(await f.text()));
-      if (preset || confirm("Replace the current calculator?")) replace(c);
-    } catch {
-      tell("Choose a valid CalcCanvas project under 1 MB.");
+      if (preset || confirm(localized("Replace the current calculator?"))) replace(c);
+    } catch (e) {
+      tell(e instanceof Error && e.constructor === Error
+        ? e.message
+        : "Choose a valid CalcCanvas JSON project.");
     }
   }
   let markup = "",
@@ -119,6 +152,7 @@ export default function CalcCanvas() {
           disabled={!!error}
           onClick={() => {
             copy(false);
+            setManual(false);
             modal.current?.showModal();
           }}
         >
@@ -136,7 +170,7 @@ export default function CalcCanvas() {
         </button>
       </div>
       <div className="cc-main">
-        <section className="panel cc-editor">
+        <section className="panel cc-editor" id="cc-editor" tabIndex={-1}>
           <div className="row cc-file">
             <label className="row">
               Template
@@ -144,7 +178,7 @@ export default function CalcCanvas() {
                 className="field"
                 value={preset}
                 onChange={(e) => {
-                  if (preset || confirm("Replace your custom settings?"))
+                  if (preset || confirm(localized("Replace your custom settings?")))
                     replace(templates[e.target.value], e.target.value);
                 }}
               >
@@ -152,7 +186,7 @@ export default function CalcCanvas() {
                   Custom
                 </option>
                 {Object.keys(templates).map((t) => (
-                  <option key={t}>{t}</option>
+                  <option key={t} value={t}>{t}</option>
                 ))}
               </select>
             </label>
@@ -189,6 +223,25 @@ export default function CalcCanvas() {
               <FolderOpen />
               Open
             </button>
+          </div>
+          <div className="row cc-history">
+            <button
+              type="button"
+              className="btn"
+              disabled={!past.length}
+              onClick={() => stepBackOrForward(true)}
+            >
+              <Undo2 /> Undo
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={!future.length}
+              onClick={() => stepBackOrForward(false)}
+            >
+              <Redo2 /> Redo
+            </button>
+            <a className="btn cc-jump" href="#cc-preview">Preview</a>
           </div>
           {message && <p role="alert">{message}</p>}
           <div className="cc-tabs">
@@ -288,7 +341,9 @@ export default function CalcCanvas() {
                                   disabled={it.choices.length === 1}
                                   onClick={() =>
                                     edit(n, {
-                                      amount: 0,
+                                      amount: it.amount > k
+                                        ? it.amount - 1
+                                        : Math.min(it.amount, it.choices.length - 2),
                                       choices: it.choices.filter(
                                         (_, i) => i !== k,
                                       ),
@@ -326,7 +381,7 @@ export default function CalcCanvas() {
                                 }
                               >
                                 {it.choices.map((o, k) => (
-                                  <option key={k} value={k}>
+                                  <option translate="no" key={k} value={k}>
                                     {o.name}
                                   </option>
                                 ))}
@@ -467,6 +522,20 @@ export default function CalcCanvas() {
                     ))}
                   </select>
                 </label>
+                <label>
+                  Number format
+                  <select
+                    className="field"
+                    value={config.locale ?? "en-US"}
+                    onChange={(e) => change({ locale: e.target.value })}
+                  >
+                    {locales.map((locale) => (
+                      <option key={locale} value={locale}>
+                        {locale} · {new Intl.NumberFormat(locale).format(12345.67)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <NumberBox
                   label="Base fee"
                   value={config.fee}
@@ -489,11 +558,18 @@ export default function CalcCanvas() {
                   value={config.tax}
                   onChange={(tax) => change({ tax })}
                 />
+                <NumberBox
+                  label="Deposit (%)"
+                  max={100}
+                  value={config.deposit ?? 0}
+                  onChange={(deposit) => change({ deposit })}
+                />
               </div>
               <p className="muted">
                 The subtotal includes the base fee and all selected items. At or
                 above the threshold, the discount applies to the entire
-                subtotal. Tax applies after the discount. Set any rate to zero
+                subtotal. Tax applies after the discount. The deposit splits the
+                final total into an upfront payment and a balance. Set any rate to zero
                 to turn it off.
               </p>
             </div>
@@ -541,6 +617,7 @@ export default function CalcCanvas() {
                       key={color}
                       style={{ background: color }}
                       aria-label={"Use " + color}
+                      aria-pressed={config.color.toLowerCase() === color}
                       className="cc-swatch"
                       onClick={() => change({ color })}
                     />
@@ -550,9 +627,10 @@ export default function CalcCanvas() {
             </div>
           )}
         </section>
-        <section className="cc-preview">
+        <section className="cc-preview" id="cc-preview" tabIndex={-1}>
           <div className="cc-label">
             <i /> Live calculator · try the controls
+            <a className="btn cc-jump" href="#cc-editor">Edit</a>
           </div>
           {error ? (
             <p className="cc-error" role="alert">
@@ -565,8 +643,8 @@ export default function CalcCanvas() {
               srcDoc={markup}
               style={{
                 height: Math.min(
-                  920,
-                  380 +
+                  1200,
+                  495 + (config.deposit ? 55 : 0) +
                     items.reduce(
                       (sum, i) => sum + (i.kind === "toggle" ? 55 : 108),
                       0,
@@ -586,10 +664,12 @@ export default function CalcCanvas() {
         <textarea
           readOnly
           className="field"
+          aria-label="Embed code"
           value={error ? "" : embed(config)}
           rows={6}
           onFocus={(e) => e.currentTarget.select()}
         />
+        {manual && <p role="status">Copy the selected code using your device’s copy command.</p>}
         <div className="row">
           <button
             type="button"
@@ -598,7 +678,9 @@ export default function CalcCanvas() {
               try {
                 await navigator.clipboard.writeText(embed(config));
                 copy(true);
+                setManual(false);
               } catch {
+                setManual(true);
                 modal.current?.querySelector("textarea")?.select();
               }
             }}

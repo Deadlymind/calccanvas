@@ -12,14 +12,20 @@ export type Config = {
   title: string;
   intro: string;
   currency: string;
+  locale?: string;
   color: string;
   fee: number;
   discount: number;
   threshold: number;
   tax: number;
+  deposit?: number;
   items: Item[];
   footer: string;
 };
+export const locales = [
+  "en-US", "en-GB", "en-IN", "fr-FR", "de-DE", "es-ES", "pt-BR",
+  "it-IT", "nl-NL", "ja-JP", "zh-CN", "ar-EG",
+];
 export const moneyCodes = [
   "USD",
   "EUR",
@@ -140,8 +146,11 @@ export function check(input: unknown): Config {
     !c ||
     ![c.title, c.intro, c.footer].every(text) ||
     !moneyCodes.includes(c.currency) ||
+    (c.locale !== undefined && !locales.includes(c.locale)) ||
+    typeof c.color !== "string" ||
     !/^#[\da-f]{6}$/i.test(c.color) ||
     ![c.fee, c.discount, c.threshold, c.tax].every(valid) ||
+    (c.deposit !== undefined && (!valid(c.deposit) || c.deposit > 100)) ||
     Math.max(c.tax, c.discount) > 100 ||
     !Array.isArray(c.items) ||
     !c.items.length ||
@@ -150,17 +159,20 @@ export function check(input: unknown): Config {
     throw Error(
       "Check the title, currency and prices. Use percentages between 0 and 100.",
     );
-  for (const i of c.items) {
+  if (!c.title.trim()) throw Error("Add a widget title in Style.");
+  for (const [index, i] of c.items.entries()) {
     if (
+      !i ||
       !text(i.name) ||
+      !i.name.trim() ||
       !["toggle", "select", "slider"].includes(i.kind) ||
       ![i.min, i.max, i.rate, i.amount].every(valid) ||
       !Array.isArray(i.choices) ||
       !i.choices.length ||
       i.choices.length > 20 ||
-      i.choices.some((o) => !text(o.name) || !valid(o.price))
+      i.choices.some((o) => !o || !text(o.name) || (i.kind === "select" && !o.name.trim()) || !valid(o.price))
     )
-      throw Error("Review the item prices and choices.");
+      throw Error(`Check the labels and prices for item ${index + 1}.`);
     if (
       i.kind === "slider" &&
       (![i.min, i.max, i.amount].every(Number.isSafeInteger) ||
@@ -170,7 +182,7 @@ export function check(input: unknown): Config {
         i.max > 1000000)
     )
       throw Error(
-        "Use whole numbers up to 1,000,000. Set the starting value between the minimum and maximum.",
+        `Item ${index + 1} needs a minimum below its maximum. Use whole numbers up to 1,000,000 and a starting value within that range.`,
       );
     if (
       i.kind === "select" &&
@@ -180,11 +192,13 @@ export function check(input: unknown): Config {
     if (i.kind === "toggle" && ![0, 1].includes(i.amount))
       throw Error("Choose whether the extra is included.");
   }
+  if (new TextEncoder().encode(JSON.stringify(c)).byteLength > 1_000_000)
+    throw Error("Shorten the calculator text to keep the project under 1 MB.");
   return c;
 }
 export function widget(c: Config) {
   check(c);
-  const fmt = new Intl.NumberFormat("en-US", {
+  const fmt = new Intl.NumberFormat(c.locale ?? "en-US", {
     style: "currency",
     currency: c.currency,
   });
@@ -198,7 +212,7 @@ export function widget(c: Config) {
           : i.kind === "toggle"
             ? `<input id="${key}" type="checkbox" ${i.amount ? "checked" : ""}>`
             : `<select id="${key}">${i.choices.map((o, k) => `<option value="${o.price}" ${i.amount === k ? "selected" : ""}>${html(o.name)} · ${money(o.price)}</option>`).join("")}</select>`;
-      return `<section class="${i.kind}"><label for="${key}">${html(i.name)}</label><strong id="sum${n}"></strong>${control}</section>`;
+      return `<section class="${i.kind}"><label for="${key}">${html(i.name)}</label><strong id="sum${n}"></strong>${control}<span class="print-only" id="detail${n}"></span></section>`;
     })
     .join("");
   return `<!doctype html><html lang="en"><head><title>${html(c.title)}</title><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -218,30 +232,68 @@ export function widget(c: Config) {
  .total{padding-top:14px;border-top:1px dashed #28262245;font-size:16px;align-items:center;margin-top:12px}
  output{font-size:clamp(21px,5vw,30px);letter-spacing:-.04em;font-weight:650}
  button{border:0;background:none;color:#545459;font:inherit;text-decoration:underline;cursor:pointer;margin-right:12px;padding:0;font-size:13px}
- @media print{button{display:none}section{break-inside:avoid}}
+  .print-only{display:none}p{white-space:pre-line}
+ button{padding:10px 0}textarea{width:100%;font:inherit}
+ @media print{button,input,select,.qty,#manual{display:none}section,footer{break-inside:avoid}.print-only{display:block;grid-column:1/-1}.toggle{grid-template-columns:1fr auto}}
  </style></head>
  <body><main><form><header><h1>${html(c.title)}</h1><p>${html(c.intro)}</p></header>${rows}
  <footer>${c.fee ? "<div>Base fee <b>" + money(c.fee) + "</b></div>" : ""}
+ <div id="subtotalRow" style="display:none">Subtotal <b id="subtotal"></b></div>
  ${c.discount ? "<div>Discount · " + c.discount + "% from " + money(c.threshold) + ' <b id="discount"></b></div>' : ""}
  ${c.tax ? "<div>Tax · " + c.tax + '% <b id="tax"></b></div>' : ""}
- <div class="total">Estimated total <output aria-live="polite" id="total"></output></div></footer>
- <p>${html(c.footer)}</p><button type="reset">Reset</button><button type="button" id="print">Print estimate</button></form></main>
+ <div class="total">Estimated total <output aria-live="polite" id="total"></output></div> ${c.deposit ? '<div>Deposit · ' + c.deposit + '% <b id="deposit"></b></div><div>Remaining balance <b id="balance"></b></div>' : ""}
+ </footer>
+ <p>${html(c.footer)}</p><button type="reset">Reset</button><button type="button" id="print">Print estimate</button><button type="button" id="copy">Copy estimate</button>
+ <div id="manual" hidden><label>Copy the estimate below<textarea readonly rows="6" id="summary"></textarea></label></div></form></main>
  <script>
  const byId=id=>document.getElementById(id),form=document.querySelector('form'),prices=${payload(c.items.map((i) => i.rate))};
- const money=new Intl.NumberFormat('en-US',{currency:'${c.currency}',style:'currency'}),factor=10**money.resolvedOptions().maximumFractionDigits;
- const round=n=>Math.round((n+Number.EPSILON)*factor)/factor;
+ const money=new Intl.NumberFormat('${c.locale ?? "en-US"}',{currency:'${c.currency}',style:'currency'}),digits=money.resolvedOptions().maximumFractionDigits;
+ const unitPrice=new Intl.NumberFormat('${c.locale ?? "en-US"}',{currency:'${c.currency}',style:'currency',maximumFractionDigits:20});
+ // Scale decimal strings before rounding to avoid binary half-cent errors.
+ function rounded(value, multiplier=1n, places=digits) {
+   const [mantissa, exponent='0']=String(value).split('e'), [whole,fraction='']=mantissa.split('.');
+   const shift=places+Number(exponent)-fraction.length;
+   const scaled=BigInt(whole+fraction)*multiplier;
+   if(shift>=0)return scaled*10n**BigInt(shift);
+   const divisor=10n**BigInt(-shift);
+   return (scaled+divisor/2n)/divisor;
+ }
+ function format(amount) {
+   const raw=String(amount).padStart(digits+1,'0');
+   return money.format(digits ? raw.slice(0,-digits)+'.'+raw.slice(-digits) : raw);
+ }
+ const setAmount=(id,value)=>byId(id).textContent=format(value);
  function refresh(e){
- let base=round(${c.fee});
+ let base=rounded(${c.fee});
+ byId('manual').hidden=true;byId('copy').textContent='Copy estimate';
  prices.forEach((rate,i)=>{
  const control=byId('field'+i),box=byId('q'+i);
  if(box){if(e&&e.target===box)control.value=box.value||control.min;else box.value=control.value}
- const raw=control.tagName==='SELECT'?+control.value:(control.type==='checkbox'?Number(control.checked):+control.value)*rate;
- const amount=round(raw);base=round(base+amount);byId('sum'+i).textContent=money.format(amount)
+ const select=control.tagName==='SELECT';
+ const quantity=control.type==='checkbox'?Number(control.checked):+control.value;
+ const amount=select?rounded(control.value):rounded(rate,BigInt(quantity));
+ byId('detail'+i).textContent=select?control.selectedOptions[0].textContent:box?quantity+' × '+unitPrice.format(rate):(quantity?'Included':'Not selected');
+ base+=amount;setAmount('sum'+i,amount)
  });
- const cut=base>=${c.threshold}?round(base*${c.discount}/100):0,tax=round((base-cut)*${c.tax}/100);
- if(byId('discount'))byId('discount').textContent='−'+money.format(cut);if(byId('tax'))byId('tax').textContent=money.format(tax);
- byId('total').textContent=money.format(round(base-cut+tax));
+ const cut=base>=rounded(${c.threshold})?rounded(${c.discount},base,-2):0n,tax=rounded(${c.tax},base-cut,-2);
+ const total=base-cut+tax,deposit=rounded(${c.deposit ?? 0},total,-2);
+ byId('subtotalRow').style.display=cut||tax?'flex':'none';
+ byId('subtotal').textContent=cut||tax?format(base):'';
+ if(byId('discount'))byId('discount').textContent=(cut?'−':'')+format(cut);
+ if(byId('tax'))setAmount('tax',tax);
+ if(byId('deposit')){setAmount('deposit',deposit);setAmount('balance',total-deposit)}
+ setAmount('total',total);
  }
+ byId('copy').onclick=async()=>{
+ const lines=[form.querySelector('h1').textContent];
+ form.querySelectorAll('section').forEach((row,i)=>lines.push(row.querySelector('label').textContent+' · '+byId('detail'+i).textContent+' — '+byId('sum'+i).textContent));
+ form.querySelectorAll('footer div').forEach(row=>{if(row.style.display!=='none')lines.push(row.textContent)});
+ lines.push(form.querySelector('footer+p').textContent);
+ const summary=lines.join('\\n');
+ try{if(!navigator.clipboard || window.parent!==window)throw Error();await navigator.clipboard.writeText(summary);byId('copy').textContent='Copied'}
+ catch{byId('manual').hidden=false;byId('summary').value=summary;byId('summary').select()}
+ };
+ form.addEventListener('focusout',e=>{if(e.target.type==='number')refresh()});
  form.addEventListener('input',refresh);form.addEventListener('change',()=>refresh());form.addEventListener('reset',()=>setTimeout(refresh,0));form.onsubmit=e=>e.preventDefault();byId('print').onclick=()=>window.print();refresh()
  </script></body></html>`;
 }
