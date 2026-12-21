@@ -128,6 +128,8 @@
 .calccanvas .cc-trigger small {
   color: var(--muted);
   font-size: 12px;
+}
+.calccanvas:lang(en) .cc-trigger small {
   text-transform: capitalize;
 }
 .calccanvas .cc-trigger[aria-expanded="true"] {
