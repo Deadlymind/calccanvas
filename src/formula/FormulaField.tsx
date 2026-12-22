@@ -1,5 +1,6 @@
 "use client";
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { flushSync } from "react-dom";
 import type { Problem } from "@/engine/examine";
 import { limits } from "@/engine/project";
 import { t } from "@/i18n";
@@ -37,12 +38,10 @@ export function FormulaField({ label, bare = false, value, onChange, problem, na
     const [from, to] = input ? [input.selectionStart, input.selectionEnd] : [value.length, value.length];
     const [before, after] = [value.slice(0, from), value.slice(to)];
     const text = `${before && !/[\s(]$/.test(before) ? " " : ""}${name}${after && !/^[\s),;]/.test(after) ? " " : ""}`;
-    onChange(before + text + after);
-    requestAnimationFrame(() => {
-      const caret = from + text.trimEnd().length - back;
-      input?.focus();
-      input?.setSelectionRange(caret, caret);
-    });
+    flushSync(() => onChange(before + text + after));
+    const caret = from + text.trimEnd().length - back;
+    input?.focus();
+    input?.setSelectionRange(caret, caret);
   };
   // An empty mistake at the very end still needs something to underline.
   const at = problem ? Math.min(problem.at, value.length) : 0;

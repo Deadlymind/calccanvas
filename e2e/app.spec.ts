@@ -272,8 +272,15 @@ test.describe("the editor", () => {
     await expect(display(page)).toHaveText(says("£130.00"));
     await tests.getByRole("button", { name: /^Largest order/ }).click();
     await expect(display(page)).toHaveText(says("£620.40"));
+    // Both are lit while the mouse still rests on them.
+    await expect(tests.getByRole("button", { name: /^Largest order/ })).toHaveCSS("background-color", "rgb(196, 231, 184)");
+    const view = page.getByRole("button", { name: "Preview", exact: true });
+    await view.click();
+    await expect(view).toHaveCSS("background-color", "rgb(61, 52, 105)");
+    await view.click();
     await tests.getByRole("button", { name: "Keep this order" }).click();
     await page.keyboard.type("The works");
+    await expect(tests.getByRole("textbox", { name: "Name of the order" }).last()).toHaveValue("The works");
     await expect(tests.getByRole("textbox", { name: "Name of the order" })).toHaveCount(3);
     await page.getByRole("tab", { name: "Money" }).click();
     await panel(page).getByLabel("Base fee").fill("10");

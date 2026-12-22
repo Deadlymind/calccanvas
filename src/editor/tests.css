@@ -31,7 +31,7 @@
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-.extreme:hover:not(:disabled) {
+.extreme:hover:not(:disabled, [aria-pressed="true"]) {
   background: color-mix(in srgb, var(--key) 90%, var(--edge));
 }
 .extreme:active:not(:disabled),

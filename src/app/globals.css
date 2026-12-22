@@ -349,7 +349,7 @@ table {
   height: 44px;
   border-radius: 13px;
 }
-.icon-button:hover:not(:disabled) {
+.icon-button:hover:not(:disabled, [aria-pressed="true"]) {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 .icon-button:disabled {

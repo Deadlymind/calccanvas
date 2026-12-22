@@ -1,6 +1,7 @@
 "use client";
 import { Check, Eye, Plus, X } from "lucide-react";
 import { type CSSProperties, useRef } from "react";
+import { flushSync } from "react-dom";
 import type { Answers } from "@/engine/config";
 import type { Extreme } from "@/engine/extremes";
 import { quotes } from "@/engine/kit";
@@ -29,13 +30,11 @@ export function TestOrders() {
   const keep = () => {
     const names = trials.map((trial) => trial.name);
     const name = names.includes(t("Order")) ? nextTitle(t("Order"), names) : t("Order");
-    change((now) => keepTrial(now, name, answers, totalOf(config, answers)));
-    // The new receipt waits for its name.
-    requestAnimationFrame(() => {
-      const input = list.current?.lastElementChild?.querySelector("input");
-      input?.focus();
-      input?.select();
-    });
+    // The new receipt waits for its name at once: whoever types right away loses no letter.
+    flushSync(() => change((now) => keepTrial(now, name, answers, totalOf(config, answers))));
+    const input = list.current?.lastElementChild?.querySelector("input");
+    input?.focus();
+    input?.select();
   };
   const end = (title: string, extreme?: Extreme) => (
     <button

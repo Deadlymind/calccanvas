@@ -69,7 +69,7 @@
     clip-path: inset(50%);
   }
 }
-:is(.project-button, .view-button, .workspace-tools .icon-button):hover:not(:disabled) {
+:is(.project-button, .view-button, .workspace-tools .icon-button):hover:not(:disabled, [aria-pressed="true"]) {
   background: color-mix(in srgb, var(--ink) 9%, transparent);
 }
 .workspace-tools [aria-pressed="true"] {
