@@ -22,17 +22,40 @@
   font-size: clamp(1.125rem, 1.75vw, 1.5rem);
   line-height: 1.45;
 }
-/* The list of contents, torn off the roll */
+/* The list of contents hangs from a printer of its own. */
 .manual-index {
-  --tooth: 9px;
   grid-area: 1 / 2 / 3;
   align-self: start;
-  padding: 18px 26px 34px;
+  position: relative;
+}
+.manual-index::before {
+  content: "";
+  display: block;
+  height: 46px;
+  border-radius: 20px;
+  background:
+    linear-gradient(var(--groove) 0 0) center 26px / calc(100% - 28px) 12px no-repeat,
+    var(--body);
+  box-shadow:
+    inset 0 2px 0 var(--body-high),
+    inset 0 -6px 0 var(--body-low);
+}
+.manual-roll,
+.sums-paper {
+  --tooth: 9px;
   background: var(--paper);
   color: var(--paper-ink);
   mask:
     linear-gradient(#000 0 0) 0 calc(-1 * var(--tooth)) / 100% 100% no-repeat,
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) calc(var(--tooth) + 0.5px) repeat-x;
+}
+.manual-roll {
+  position: relative;
+  margin: -14px 26px 0;
+  padding: 22px 24px 34px;
+  background:
+    linear-gradient(rgb(33 27 63 / 0.24), transparent 22px),
+    var(--paper);
 }
 .manual-index a {
   display: block;
@@ -92,21 +115,22 @@
   counter-increment: step;
   display: grid;
   grid-template-columns: clamp(64px, 9vw, 132px) minmax(0, 1fr);
-  align-items: baseline;
-  gap: 4px 20px;
-  padding-block: 0 34px;
+  grid-template-rows: auto 1fr;
+  gap: 6px 20px;
+  padding-block: 0 38px;
 }
 .manual-steps li::before {
   content: counter(step);
   grid-row: span 2;
   font-size: clamp(3.5rem, 7vw, 6rem);
   font-weight: 680;
-  line-height: 0.8;
+  line-height: 0.74;
   letter-spacing: -0.06em;
   color: var(--persimmon);
 }
 .manual-steps h3 {
   font-size: clamp(1.375rem, 2.1vw, 1.75rem);
+  line-height: 1.1;
   letter-spacing: -0.025em;
 }
 
@@ -173,6 +197,15 @@
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--line), inset 0 -3px 0 var(--line);
   font: 520 0.9375rem/1 var(--sans);
+}
+
+/* A calculator set into the enamel, like the one in the editor */
+.kinds-frame {
+  padding: 14px 14px 22px;
+  border-radius: 34px;
+  box-shadow:
+    inset 0 2px 0 var(--body-high),
+    inset 0 -8px 0 var(--body-low);
 }
 
 /* Machines to try things on */
@@ -334,13 +367,7 @@
 
 /* One long receipt, with a word about every line */
 .sums-paper {
-  --tooth: 9px;
   padding: 20px clamp(18px, 2.6vw, 36px) 42px;
-  background: var(--paper);
-  color: var(--paper-ink);
-  mask:
-    linear-gradient(#000 0 0) 0 calc(-1 * var(--tooth)) / 100% 100% no-repeat,
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) calc(var(--tooth) + 0.5px) repeat-x;
 }
 .sums-paper li {
   display: grid;

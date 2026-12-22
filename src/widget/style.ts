@@ -100,7 +100,8 @@ dd { margin: 0; text-align: end; font-variant-numeric: lining-nums tabular-nums;
 .total-sum { font-size: 2.25em; line-height: 1.15; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.02em; margin-inline-start: auto; unicode-bidi: isolate; }
 .after { margin: 0; padding: 0; border: 0; }
 .trouble { margin: 0 0 .75em; font-weight: 600; }
-.peek { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; position: sticky; inset-block-end: 0; z-index: 1; margin-block-start: .5em; padding-block: .6em; background: var(--ground); border-block-start: 2px solid currentColor; }
+.peek { position: sticky; inset-block-end: 0; z-index: 1; height: 0; }
+.peek > div { position: absolute; inset: auto 0 0; display: flex; align-items: baseline; justify-content: space-between; gap: 1em; padding-block: .6em; background: var(--ground); border-block-start: 2px solid currentColor; }
 .peek strong { font-size: 1.5em; line-height: 1.2; font-variant-numeric: lining-nums tabular-nums; }
 
 .ask { margin-block: .75em; }
@@ -120,7 +121,7 @@ dd { margin: 0; text-align: end; font-variant-numeric: lining-nums tabular-nums;
 .spoken { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .comparison { margin-block-start: 2em; }
-.comparison-title { font: inherit; font-size: 1.25em; font-weight: 700; margin: 0 0 .5em; }
+.comparison-title { font: inherit; font-size: 1.25em; font-weight: 700; margin: 0 0 .5em; scroll-margin-block: 1em 11em; }
 .table { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 .table :is(td, th) { padding: .6em .75em; border-block-start: 1px solid var(--line); text-align: start; vertical-align: baseline; font-weight: 400; min-width: 7.5em; }

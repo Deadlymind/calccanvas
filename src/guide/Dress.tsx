@@ -49,7 +49,7 @@ export function Dress() {
             </label>
           ))}
         </fieldset>
-        <div>
+        <div className="dress-corners">
           <label htmlFor={id}>{t("Corners")}</label>
           <Fader id={id} value={corner} min={0} max={24} text={`${corner} px`} onChange={setCorner} />
         </div>

@@ -149,11 +149,11 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     manualLabel.append(manualText, manual);
     // On narrow pages the total stays in view while the questions are answered.
     const [peekName, peekSum] = [el("span"), el("strong")];
-    const peek = el("div", { class: "peek", "aria-hidden": "true" }, peekName, peekSum);
+    const peek = el("div", { class: "peek", "aria-hidden": "true", hidden: true }, el("div", {}, peekName, peekSum));
     const comparison = el("section", { class: "comparison", hidden: true });
     const totalRow = el("div", { class: "total" }, totalName, total);
     const bill = el("div", { class: "bill", part: "summary" }, lines, sums, totalRow, trouble, after, ask, actions, manualLabel, foot);
-    calc.append(el("div", { class: "counter" }, el("div", { class: "questions-side" }, el("header", {}, title, intro), list, ...placed("end"), peek), bill), comparison, spoken);
+    calc.append(el("div", { class: "counter" }, el("div", { class: "questions-side" }, el("header", {}, title, intro), list, ...placed("end")), bill), peek, comparison, spoken);
 
     const labelOf = (question: Question) => el(settings.editing || question.kind === "pictures" ? "div" : "label", { class: "name", id: `name-${question.key}`, dir: "auto", for: settings.editing || question.kind === "pictures" ? undefined : `field-${question.key}` });
     const change = (key: string, answer: Answers[string]) => {
@@ -518,7 +518,8 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       if (!names.length) return;
       kept = [...kept, { name: names[0], answers }].sort((a, b) => a.name.localeCompare(b.name));
       paintKept();
-      comparison.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      // Its head and the first rows: the whole table may be taller than the place it scrolls in.
+      comparison.firstElementChild?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
     function paintKept(): void {
       kept = config.compare ? kept.map((one) => ({ ...one, answers: quotes.fit(config, one.answers) })) : [];
@@ -630,7 +631,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       paper.documentElement.lang = settings.language;
       paper.documentElement.dir = settings.rtl ? "rtl" : "ltr";
       paper.title = config.title;
-      paper.head.append(el("style", {}, "body{font:12pt/1.45 system-ui,sans-serif;margin:1.5cm;color:#111}h1{font-size:20pt;line-height:1.2;margin:0 0 4pt}table{width:100%;border-collapse:collapse;margin:18pt 0}td{padding:6pt 0;border-top:1px solid #bbb;vertical-align:baseline}td:last-child{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}small{display:block;color:#555}.big td{font-size:16pt;font-weight:700;border-top:2px solid #111}"));
+      paper.head.append(el("style", {}, "body{font:12pt/1.45 system-ui,sans-serif;margin:1.5cm;color:#000}h1{font-size:20pt;line-height:1.2;margin:0 0 4pt}table{width:100%;border-collapse:collapse;margin:18pt 0}td{padding:6pt 0;border-top:1px solid #bbb;vertical-align:baseline}td:last-child{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}small{display:block;color:#555}.big td{font-size:16pt;font-weight:700;border-top:2px solid #000}"));
       paper.body.append(
         el("h1", {}, config.title),
         el("p", {}, new Intl.DateTimeFormat(config.locale, { dateStyle: "long" }).format(new Date())),
@@ -659,7 +660,6 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       enter(after, written.after);
       const lost = quote.faults.length > 0;
       for (const node of [total, peekSum]) say(node, lost ? "?" : sum);
-      calc.toggleAttribute("data-lost", lost);
       trouble.hidden = !lost;
       say(trouble, lost ? words.fault : "");
       clearTimeout(telling);
@@ -777,6 +777,23 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       () => clearTimeout(looking),
       () => clearTimeout(telling),
     );
+
+    let [questionsSeen, totalSeen] = [false, false];
+    const glance = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (target === list) questionsSeen = isIntersecting;
+          else totalSeen = isIntersecting;
+        }
+        // A frame as tall as the calculator has no edge of the window to stay at.
+        const fits = window.parent !== window && document.documentElement.scrollHeight <= innerHeight;
+        peek.hidden = totalSeen || !questionsSeen || fits;
+      },
+      { rootMargin: "0px 0px -72px 0px" },
+    );
+    glance.observe(list);
+    glance.observe(totalRow);
+    stops.push(() => glance.disconnect());
 
     update({});
     return {

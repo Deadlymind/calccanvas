@@ -5,7 +5,7 @@ import "./display.css";
  * The green window of the till. Every digit stands in a cell of its own, so
  * the total keeps still while it changes, and only the digits that change move.
  */
-export function Display({ label, total, lost = false, className = "" }: { label: string; total: string; lost?: boolean; className?: string }) {
+export function Display({ label, total, className = "" }: { label: string; total: string; className?: string }) {
   const signs = [...total];
   return (
     <div className={`display ${className}`}>
@@ -13,7 +13,7 @@ export function Display({ label, total, lost = false, className = "" }: { label:
         {label}
       </span>
       <output className="aloud">{`${label}: ${total}`}</output>
-      <span className="display-sum" aria-hidden="true" data-lost={lost || undefined} dir="ltr" style={{ "--signs": signs.length } as CSSProperties}>
+      <span className="display-sum" aria-hidden="true" dir="ltr" style={{ "--signs": signs.length } as CSSProperties}>
         {signs.map((sign, index) => {
           const digit = /\p{Nd}/u.test(sign);
           // Counted from the right: the pence stay the pence when the pounds grow.

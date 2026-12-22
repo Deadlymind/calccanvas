@@ -171,6 +171,22 @@
   font-size: 0.9375rem;
   color: var(--muted);
 }
+/* All seven in sight, also in a low window */
+.popup.kind-popup {
+  width: 620px;
+}
+.kind-popup .kind-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 640px) {
+  .kind-popup .kind-list button {
+    gap: 12px;
+    min-height: 52px;
+  }
+  .kind-popup small {
+    display: none;
+  }
+}
 
 /* On narrow sheets there is no margin for the plus: it sits on the line between two questions. */
 .sheet[data-narrow] .tools-add {

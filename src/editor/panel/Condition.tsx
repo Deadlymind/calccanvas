@@ -94,7 +94,7 @@ export function Condition({ question, onChange }: { question: Question; onChange
           if (!about) return null;
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: two conditions may be the same, and only their place tells them apart
-            <li key={index} className="condition-row">
+            <li key={index} className="condition-row" data-about={isNumber(about.kind) ? "number" : isChoice(about.kind) ? "choice" : undefined}>
               <SelectField bare label={t("Answer")} value={row.key} options={config.questions.filter((one) => one !== question || one === about).map((one) => [one.key, one.name] as const)} onChange={(key) => setRow(index, rowFor(others.find((one) => one.key === key) ?? about))} />
               <button type="button" className="icon-button" aria-label={t("Remove this condition")} title={t("Remove this condition")} onClick={() => (rows.rows.length > 1 ? write({ ...rows, rows: rows.rows.filter((_, at) => at !== index) }) : onChange(""))}>
                 <X size={18} aria-hidden="true" />

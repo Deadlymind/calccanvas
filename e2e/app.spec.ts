@@ -25,6 +25,35 @@ async function choose(page: Page, name: string, file: { name: string; text: stri
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press(name)]);
   await chooser.setFiles({ name: file.name, mimeType: "application/json", buffer: Buffer.from(file.text) });
 }
+/** Makes words as long as they can get in other languages, by almost half. */
+async function lengthen(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    // What has been made longer already stays as it is.
+    const done = ((window as unknown as { lengthened?: Map<Text, string> }).lengthened ??= new Map<Text, string>());
+    const stretch = (root: Node) => {
+      const texts: Text[] = [];
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node instanceof Element && node.shadowRoot) stretch(node.shadowRoot);
+        if (node instanceof Text && !node.parentElement?.closest("script, style, [translate=no]")) texts.push(node);
+      }
+      for (const text of texts) {
+        if (done.get(text) === text.data) continue;
+        text.data = text.data.replace(/\p{L}{3,}/gu, (word) => word + word.slice(-Math.ceil(word.length * 0.4)).toLowerCase());
+        done.set(text, text.data);
+      }
+    };
+    stretch(document.body);
+  });
+  await page.waitForTimeout(150);
+}
+/** Keys, headings and labels that are wider than the place they stand in. */
+const cut = (page: Page): Promise<string[]> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("h1:not(.aloud), h2, h3, .key, .extreme, .field-name, .link-button, [role=tab], .top-pages a")]
+      .filter((node) => node.checkVisibility() && node.clientWidth > 0 && node.scrollWidth > node.clientWidth + 1)
+      .map((node) => `${node.className || node.tagName}: ${node.textContent}`),
+  );
 /** Another website, with nothing of this app in it. */
 async function elsewhere(context: BrowserContext, html: string): Promise<{ site: Page; problems: string[] }> {
   const site = await context.newPage();
@@ -127,6 +156,8 @@ test.describe("the editor", () => {
     await page.getByRole("button", { name: "Add a question below “Hours”" }).click();
     const kinds = page.getByRole("region", { name: "Add a question", exact: true });
     await expect(kinds.getByRole("button", { name: /^Slider/ })).toBeFocused();
+    await expect(kinds.getByRole("button", { name: /^Date/ })).toBeInViewport({ ratio: 1 });
+    await page.waitForTimeout(200);
     await shoot(page, "app-editor-add");
     await kinds.getByRole("button", { name: /^Switch/ }).click();
     await page.keyboard.type("Candyfloss");
@@ -280,7 +311,7 @@ test.describe("the editor", () => {
     await shoot(page, "app-editor-projects");
     await shelf.getByRole("button", { name: "Delete “First one”" }).click();
     await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveText("Second one");
-    await page.getByRole("button", { name: "Undo", exact: true }).last().click();
+    await page.locator(".k-toasts").getByRole("button", { name: "Undo", exact: true }).click();
     await button.click();
     await shelf.getByRole("button", { name: /^First one/ }).click();
     await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveText("First one");
@@ -321,6 +352,15 @@ test.describe("what comes out", () => {
     await site.getByRole("button", { name: "Print colours: one more" }).click();
     await expect(site.locator(".total-sum")).toHaveText("€960.00");
     await shoot(site, "app-export-page");
+    // On a phone the total stays at the edge until the real one comes into view.
+    await site.setViewportSize(sizes.phone);
+    await site.evaluate(() => scrollTo(0, 0));
+    await expect(site.locator(".peek")).toBeVisible();
+    await expect(site.locator(".peek strong")).toHaveText("€960.00");
+    expect(await overflow(site)).toEqual([]);
+    await shoot(site, "app-export-phone");
+    await site.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect(site.locator(".peek")).toBeHidden();
     expect(problems).toEqual([]);
   });
 
@@ -378,8 +418,13 @@ test.describe("what comes out", () => {
 
     await calculator.getByRole("button", { name: "Keep to compare" }).click();
     await calculator.getByRole("switch", { name: "On a weekend" }).click();
+    const top = await page.evaluate(() => scrollY);
     await calculator.getByRole("button", { name: "Keep to compare" }).click();
     await expect(calculator.locator(".kept-total")).toHaveText(["£341.28", "£284.40"]);
+    await page.waitForTimeout(600);
+    await expect(calculator.locator(".kept-total").last()).toBeInViewport({ ratio: 1 });
+    // Only the counter scrolls, the till stays where it is.
+    expect(await page.evaluate(() => scrollY)).toBe(top);
     await shoot(page, "app-editor-compare");
     await calculator.getByRole("button", { name: "Use this one: Option A" }).click();
     await expect(display(page)).toHaveText(says("£341.28"));
@@ -504,6 +549,53 @@ for (const [width, height] of [
     await settle(page, 1300);
     expect(await overflow(page)).toEqual([]);
     await shoot(page, `app-width-${width}-home`);
+  });
+}
+
+for (const [name, width, height] of [
+  ["wide", 1280, 720],
+  ["phone", 390, 844],
+] as const) {
+  test(`has room for long words on a ${name} screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const address of ["/", "/guide/", "/faq/", "/privacy/"]) {
+      await page.goto(address);
+      await settle(page, 1300);
+      await lengthen(page);
+      expect(await overflow(page)).toEqual([]);
+      expect(await cut(page)).toEqual([]);
+      await shoot(page, `app-long-${name}${address.replaceAll("/", "-").replace(/-$/, "") || "-home"}`, address === "/" || address === "/guide/");
+    }
+    await openEditor(page);
+    await names(page).nth(1).click();
+    for (const tab of ["Question", "Money", "Look", "Visitors"]) {
+      await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).click();
+      await expect(page.getByRole("tab", { name: new RegExp(`^${tab}`) })).toHaveAttribute("aria-selected", "true");
+      await lengthen(page);
+      expect(await overflow(page)).toEqual([]);
+      expect(await cut(page)).toEqual([]);
+      await shoot(page, `app-long-${name}-${tab.toLowerCase()}`);
+    }
+  });
+
+  test(`turns around for Arabic on a ${name} screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const [address, place] of [
+      ["/?lang=ar", ".till"],
+      ["/guide/?lang=ar", "#formulas"],
+    ]) {
+      await page.goto(address);
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      await settle(page, 1300);
+      expect(await overflow(page)).toEqual([]);
+      await page.locator(place).scrollIntoViewIfNeeded();
+      await shoot(page, `app-arabic-${name}-${place.slice(1)}`);
+    }
+    await openEditor(page, "/editor/?lang=ar");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await page.locator(".editable[slot='name:hours']").click();
+    expect(await overflow(page)).toEqual([]);
+    await shoot(page, `app-arabic-${name}-editor`);
   });
 }
 

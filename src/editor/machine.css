@@ -100,6 +100,32 @@
   flex: none;
 }
 
+/* A low window: thinner keys, and more of the tray. */
+@media (min-width: 901px) and (max-height: 800px) {
+  .machine-tabs {
+    padding-block: 14px;
+  }
+  .machine-tabs button {
+    min-height: 52px;
+    gap: 2px;
+    padding-block: 4px;
+  }
+  .machine-foot {
+    gap: 14px 12px;
+    padding-block: 14px 26px;
+  }
+  .machine-foot .display {
+    min-height: 90px;
+    padding-block: 8px 6px;
+  }
+  .machine-foot .display-sum {
+    font-size: min(3.25rem, calc(100cqi / (var(--signs) * 0.61)));
+  }
+  .machine-foot .key {
+    min-height: 50px;
+  }
+}
+
 @media (max-width: 900px) {
   .machine {
     position: fixed;

@@ -76,6 +76,9 @@ html:not(.dark) .enamel :not([data-wrong]) > .field-box {
   border-color: transparent;
 }
 
+.key-choice > .field-name {
+  margin-block-end: 8px;
+}
 .key-row {
   display: flex;
   flex-wrap: wrap;

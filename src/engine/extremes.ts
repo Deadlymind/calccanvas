@@ -4,7 +4,8 @@ import { type Answers, type Config, isChoice, type Question } from "./config";
 import { quotes } from "./kit";
 
 export type Extreme = { answers: Answers; total: bigint };
-export type Extremes = { lowest: Extreme; highest: Extreme; tried: number };
+/** Answers without a price do not count, such as those that make a formula divide by zero. */
+export type Extremes = { lowest?: Extreme; highest?: Extreme; tried: number };
 
 /** Up to this many combinations every single one is tried. */
 const all = 3000;
@@ -27,17 +28,17 @@ export function endsOf(question: Question, today: number): Answers[string][] {
 /** Searches in small portions: after each one it hands back what it has, so that the page can breathe. */
 export function* searchExtremes(config: Config, today: number, portion = 60): Generator<Extremes, Extremes> {
   const ends = config.questions.map((question) => ({ key: question.key, values: endsOf(question, today) }));
-  const totalOf = (answers: Answers) => quotes.open(config, answers, today).quote().total;
   const start = quotes.begin(config);
-  const first = { answers: start, total: totalOf(start) };
-  const found: Extremes = { lowest: first, highest: first, tried: 1 };
-  const look = (answers: Answers): bigint => {
-    const total = totalOf(answers);
+  const found: Extremes = { tried: 0 };
+  const look = (answers: Answers): bigint | undefined => {
+    const { total, faults } = quotes.open(config, answers, today).quote();
     found.tried += 1;
-    if (total < found.lowest.total) found.lowest = { answers, total };
-    if (total > found.highest.total) found.highest = { answers, total };
+    if (faults.length) return undefined;
+    if (!found.lowest || total < found.lowest.total) found.lowest = { answers, total };
+    if (!found.highest || total > found.highest.total) found.highest = { answers, total };
     return total;
   };
+  look(start);
 
   const combinations = ends.reduce((count, { values }) => Math.min(count * values.length, all + 1), 1);
   if (combinations <= all) {
@@ -64,7 +65,7 @@ export function* searchExtremes(config: Config, today: number, portion = 60): Ge
           for (const value of values) {
             const answers = { ...best.answers, [key]: value };
             const total = look(answers);
-            if ((total - best.total) * wanted <= 0n) continue;
+            if (total === undefined || (best.total !== undefined && (total - best.total) * wanted <= 0n)) continue;
             best = { answers, total };
             better = true;
           }

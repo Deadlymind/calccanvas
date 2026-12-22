@@ -76,7 +76,7 @@ export function Canvas({ preview, fresh, openPanel }: Props) {
         </div>
         <Editable slot="footer" label={t("Fine print")} value={config.footer} multiline placeholder={t("Add fine print")} onChange={write("footer")} />
       </Calculator>
-      <Popup id="add-question" label={t("Add a question")} focusFirst>
+      <Popup id="add-question" className="kind-popup" label={t("Add a question")} focusFirst>
         <KindList
           onPick={(kind) => {
             closePopup("add-question");

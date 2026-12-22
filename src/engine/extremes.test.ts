@@ -16,10 +16,10 @@ it("finds the smallest and the largest order", () => {
   const { lowest, highest } = search(castle);
   const money = quotes.moneyOf("GBP", "en-GB");
   // The classic castle for up to three hours and one helper.
-  expect(money(lowest.total)).toBe("£130.00");
-  expect(lowest.answers).toMatchObject({ castle: "classic", hours: 2, popcorn: false, generator: false, weekend: false });
+  expect(money(lowest?.total ?? 0n)).toBe("£130.00");
+  expect(lowest?.answers).toMatchObject({ castle: "classic", hours: 2, popcorn: false, generator: false, weekend: false });
   // (165 + 7 × 15 + 30 + 0.80 × 40 + 45 + 4 × 35) × 1.2
-  expect(money(highest.total)).toBe("£620.40");
+  expect(money(highest?.total ?? 0n)).toBe("£620.40");
 });
 
 it("looks at both sides of a volume price, where more can cost less", () => {
@@ -38,5 +38,13 @@ it("also comes to an end with more combinations than anybody could try", () => {
   const { lowest, highest, tried } = search(many);
   expect(tried).toBeLessThan(3000);
   // Negative rates want ten hours, positive ones want two, and an order never costs less than nothing.
-  expect([lowest.total, highest.total]).toEqual([0n, 42000n]);
+  expect([lowest?.total, highest?.total]).toEqual([0n, 42000n]);
+});
+
+it("leaves out answers that have no price", () => {
+  const shared = (formula: string): Config => ({ ...templates.blank.config, currency: "GBP", questions: [{ ...castle.questions[1], key: "friends", min: 0, max: 5, step: 1, start: 2, way: "formula", formula }] });
+  const { lowest, highest } = search(shared("100 / friends"));
+  // With nobody to share the bill there is no price. Only the two ends are tried.
+  expect([lowest?.total, highest?.total]).toEqual([2000n, 5000n]);
+  expect(search(shared("100 / 0"))).toEqual({ tried: 3 });
 });

@@ -37,7 +37,7 @@ export function Brackets({ source, config, answers, rate, subtotal, result }: Pr
           const name = names.get(index);
           const spaced = token.kind === "sign" && /^([-+*/=<>]|!=|<=|>=|and|or|not)$/.test(token.text) && index > 0;
           return (
-            <span key={`${token.at}-${token.text}`} className="token" data-kind={name ? "answer" : token.kind} data-spaced={spaced || undefined} data-idle={(name && name.value === undefined) || undefined} style={{ gridColumn: index + 1 }}>
+            <span key={`${token.at}-${token.text}`} className="token" data-kind={name ? "answer" : token.kind} data-spaced={spaced || undefined} data-list={/^[,;]$/.test(token.text) || undefined} data-idle={(name && name.value === undefined) || undefined} style={{ gridColumn: index + 1 }}>
               {token.kind === "text" ? source.slice(token.at, token.to) : pretty(token.text)}
             </span>
           );

@@ -38,9 +38,16 @@ export function TestOrders() {
     });
   };
   const end = (title: string, extreme?: Extreme) => (
-    <button type="button" className="extreme" aria-pressed={extreme ? shown(extreme.answers) : false} disabled={!extreme} title={t("Found by trying out the ends of every question")} onClick={() => extreme && setAnswers(extreme.answers)}>
+    <button
+      type="button"
+      className="extreme"
+      aria-pressed={extreme ? shown(extreme.answers) : false}
+      disabled={!extreme}
+      title={extremes && !extreme ? t("A formula needs attention first.") : t("Found by trying out the ends of every question")}
+      onClick={() => extreme && setAnswers(extreme.answers)}
+    >
       <span>{title}</span>
-      <strong>{extreme ? money(extreme.total) : "…"}</strong>
+      <strong>{extreme ? money(extreme.total) : extremes ? "?" : "…"}</strong>
     </button>
   );
   return (

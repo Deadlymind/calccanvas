@@ -102,6 +102,9 @@ html {
   text-size-adjust: 100%;
   scroll-padding-block-start: 24px;
 }
+html:has(.k-sheet[open]) {
+  background: color-mix(in srgb, rgb(8 10 16) 52%, var(--ground));
+}
 body {
   min-height: 100dvh;
   display: flex;

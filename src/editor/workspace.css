@@ -166,6 +166,14 @@
   background: radial-gradient(circle at 100% 0, transparent 24px, var(--body-high) 24.5px 25.5px, var(--enamel) 26px);
 }
 
+@media (max-height: 800px) {
+  .rail {
+    padding-block: 12px 24px;
+  }
+  .stage {
+    padding-block-end: 24px;
+  }
+}
 @media (max-width: 1180px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr) 372px;
@@ -175,6 +183,14 @@
   }
   .sheet[data-preview] {
     padding-inline: 36px;
+  }
+}
+
+/* Short messages lie on the counter, not on the keys of the till. */
+@media (min-width: 901px) {
+  body:has(.workspace) .k-toasts {
+    bottom: 200px;
+    inset-inline-end: 412px;
   }
 }
 

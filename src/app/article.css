@@ -54,8 +54,11 @@
 .keeping p + p {
   margin-block-start: 12px;
 }
-.keeping .key {
+.keeping div > div {
   margin-block-start: 20px;
+}
+.keeping .key {
+  margin-block-start: 14px;
 }
 .lost {
   display: grid;

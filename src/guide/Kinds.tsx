@@ -51,5 +51,9 @@ export function Kinds() {
       }),
     [language],
   );
-  return <Calculator config={config} className="guide-kinds" />;
+  return (
+    <div className="kinds-frame enamel">
+      <Calculator config={config} />
+    </div>
+  );
 }
