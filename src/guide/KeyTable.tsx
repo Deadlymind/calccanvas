@@ -1,14 +1,13 @@
 "use client";
 import { t } from "@/i18n";
-import { printed } from "@/kit";
-import { useDrawn } from "@/ui/useDrawn";
+import { printed, useApple } from "@/kit";
 import { useLocale } from "@/use-locale";
 
 /** The keys of the editor, the way they are printed on this keyboard. */
 export function KeyTable() {
   useLocale();
   // The markup from the server cannot know whether this is a Mac.
-  const drawn = useDrawn();
+  const apple = useApple();
   const rows: [string, string[]][] = [
     [t("Undo"), ["mod+z"]],
     [t("Redo"), ["mod+shift+z", "mod+y"]],
@@ -31,7 +30,7 @@ export function KeyTable() {
           <dd translate="no" dir="ltr">
             {combinations.map((combination) => (
               <span key={combination}>
-                {printed(combination, drawn ? undefined : false).map((key) => (
+                {printed(combination, apple).map((key) => (
                   <kbd key={key}>{key}</kbd>
                 ))}
               </span>
