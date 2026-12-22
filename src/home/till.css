@@ -80,6 +80,9 @@
   gap: 0 16px;
   align-items: baseline;
   overflow: hidden;
+  /* Room for the light on a new amount. */
+  margin-inline: -8px;
+  padding-inline: 8px;
   min-height: 0;
   font-size: 1.125rem;
   font-weight: var(--heavy);
@@ -100,14 +103,18 @@
 .paper-amount {
   font-variant-numeric: tabular-nums;
   text-align: end;
-  animation: print 0.2s steps(5) both;
+  margin-inline-end: -6px;
+  padding-inline: 6px;
+  border-radius: 6px;
+  animation: lit 0.6s ease-out;
 }
-@keyframes print {
+.paper-amount:empty {
+  animation: none;
+}
+/* An amount that has just changed is lit for a moment. */
+@keyframes lit {
   from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
+    background: var(--display);
   }
 }
 

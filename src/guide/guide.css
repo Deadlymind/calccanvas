@@ -261,11 +261,11 @@
   text-align: center;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  animation: arrive-result 0.22s steps(4) both;
+  animation: arrive-result 0.4s ease-out;
 }
 @keyframes arrive-result {
   from {
-    color: var(--display);
+    background: color-mix(in srgb, var(--display) 20%, white);
   }
 }
 .bench-own {

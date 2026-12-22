@@ -39,17 +39,14 @@
   display: inline-block;
   width: 0.655em;
   text-align: center;
-  animation: digit 0.16s steps(4) both;
+  animation: digit 0.16s steps(4);
 }
 .display-sum .sign {
   padding-inline: 0.02em;
 }
+/* A new digit clicks into place. It can be read from the first moment, or a total would vanish while a slider is dragged. */
 @keyframes digit {
   from {
-    clip-path: inset(0 0 100% 0);
-    translate: 0 0.18em;
-  }
-  to {
-    clip-path: inset(-10%);
+    translate: 0 0.16em;
   }
 }

@@ -231,8 +231,14 @@
   padding: 0;
   border: 0;
 }
+/* Two beside each other, with room for their names. */
 .machine .receipt {
-  flex: 1 1 150px;
+  flex: 1 1 156px;
+  gap: 0 2px;
+  padding-inline: 12px 8px;
+}
+.machine .receipt .field-box input {
+  font-size: 1rem;
 }
 .machine .keep-key {
   max-width: none;
@@ -243,6 +249,7 @@
   .receipt-close {
     width: 40px;
     height: 40px;
+    margin-inline-start: -8px;
   }
   .receipt-total,
   .receipt .receipt-change {
