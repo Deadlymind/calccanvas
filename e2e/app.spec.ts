@@ -103,6 +103,10 @@ test.describe("the till", () => {
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
     await expect(display(page)).toHaveText(says("£388.32"));
+    await page.getByRole("tab", { name: "Helpers" }).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("tab", { name: "Popcorn machine" })).toBeFocused();
+    await expect(page.getByLabel("Write it your way")).toHaveValue("30 + rate * children");
   });
 
   test("shows the same calculator in three websites", async ({ page }) => {
@@ -220,6 +224,7 @@ test.describe("the editor", () => {
     await formula.fill("30 + rate * childs");
     await expect(panel(page).getByRole("alert")).toHaveText("There is no answer called “childs”. Did you mean “children”?");
     await expect(display(page)).toHaveText("No price for these answers: ?");
+    await expect(page.locator('[data-question="popcorn"] .cost')).toHaveText("?");
     await shoot(page, "app-editor-mistake");
     await page.getByRole("tab", { name: "Money" }).click();
     await page.getByRole("button", { name: "Download HTML" }).click();
@@ -266,6 +271,25 @@ test.describe("the editor", () => {
     await expect(tests.getByText("as expected")).toHaveCount(1);
     await page.keyboard.press("ControlOrMeta+z");
     await expect(tests.getByText("as expected")).toHaveCount(0);
+  });
+
+  test("has room for enormous amounts", async ({ page }) => {
+    await openEditor(page);
+    await names(page).nth(1).click();
+    await panel(page).getByLabel("Rate", { exact: true }).fill("999999999");
+    await expect(display(page)).toHaveText(says("£2,400,000,302.88"));
+    await expect(page.getByRole("button", { name: /^Largest order/ })).toHaveText(/£8,\d{3}/);
+    const outside = await page.evaluate(() =>
+      [document, document.querySelector(".canvas")?.shadowRoot]
+        .flatMap((root) => [...(root?.querySelectorAll(".display-sum > *, .total-sum, .extreme strong, .receipt-total strong") ?? [])])
+        .filter((sum) => {
+          const [inner, outer] = [sum.getBoundingClientRect(), sum.parentElement?.getBoundingClientRect() ?? new DOMRect()];
+          return inner.left < outer.left - 1 || inner.right > outer.right + 1;
+        })
+        .map((sum) => sum.textContent),
+    );
+    expect(outside).toEqual([]);
+    await shoot(page, "app-editor-enormous");
   });
 
   test("sets volume prices, options and lines of its own", async ({ page }) => {
@@ -355,12 +379,44 @@ test.describe("what comes out", () => {
     // On a phone the total stays at the edge until the real one comes into view.
     await site.setViewportSize(sizes.phone);
     await site.evaluate(() => scrollTo(0, 0));
-    await expect(site.locator(".peek")).toBeVisible();
-    await expect(site.locator(".peek strong")).toHaveText("€960.00");
+    const peek = site.locator(".peek > div");
+    await expect(peek).toBeVisible();
+    await expect(peek.locator("strong")).toHaveText("€960.00");
     expect(await overflow(site)).toEqual([]);
     await shoot(site, "app-export-phone");
     await site.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    await expect(site.locator(".peek")).toBeHidden();
+    await expect(peek).toBeHidden();
+    expect(problems).toEqual([]);
+  });
+
+  test("counts while a button is held, follows the night and keeps its buttons in reach", async ({ page, context }) => {
+    await openEditor(page);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download HTML" }).click()]);
+    const { site, problems } = await elsewhere(context, await textOf(download));
+    const children = site.getByRole("spinbutton", { name: "Children" });
+    await site.getByRole("button", { name: "Children: one less" }).hover();
+    await site.mouse.down();
+    await expect(children).toHaveValue("4");
+    await site.mouse.up();
+    // The button switched itself off under the finger. It must not go on counting.
+    await site.getByRole("button", { name: "Children: one more" }).click();
+    await site.waitForTimeout(400);
+    await expect(children).toHaveValue("5");
+
+    const colours = () =>
+      site.locator("[data-calccanvas]").evaluate((host) => {
+        const { style } = host.shadowRoot?.querySelector<HTMLElement>(".calc") ?? document.body;
+        return [style.colorScheme, style.getPropertyValue("--ground") === "rgb(255 255 255)", style.getPropertyValue("--accent") === "rgb(255 255 255)"];
+      });
+    expect(await colours()).toEqual(["light", true, false]);
+    await site.emulateMedia({ colorScheme: "dark" });
+    await expect.poll(colours).toEqual(["dark", false, false]);
+    await shoot(site, "app-export-dark");
+
+    // The bill is taller than this window. Halfway down the questions, its last button is already there.
+    await site.setViewportSize({ width: 1000, height: 560 });
+    await site.evaluate(() => scrollTo(0, 260));
+    await expect(site.getByRole("button", { name: "Start again" })).toBeInViewport({ ratio: 1 });
     expect(problems).toEqual([]);
   });
 
@@ -404,6 +460,8 @@ test.describe("what comes out", () => {
     await page.getByRole("tab", { name: "Visitors" }).click();
     await panel(page).getByText("With a form").click();
     await panel(page).getByLabel("Address that receives the form").fill("https://forms.example/bounce");
+    await expect(page.locator(".canvas").getByRole("button", { name: "Request a quote" })).toBeInViewport({ ratio: 1 });
+    await page.waitForTimeout(400);
     await shoot(page, "app-editor-visitors");
     await page.getByRole("button", { name: "Preview" }).click();
     const calculator = page.locator(".sheet");
@@ -509,6 +567,7 @@ test("works on a phone", async ({ page }) => {
   await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText("Hours");
   await panel(page).getByLabel("Rate", { exact: true }).fill("20");
   await expect(display(page)).toHaveText(says("£353.28"));
+  await expect(page.locator(".project-word")).toBeInViewport({ ratio: 1 });
   await shoot(page, "app-phone-settings");
   await page.getByRole("tab", { name: "Test" }).click();
   await panel(page).getByRole("button", { name: /^Largest order/ }).click();
@@ -562,8 +621,8 @@ for (const [name, width, height] of [
       await page.goto(address);
       await settle(page, 1300);
       await lengthen(page);
-      expect(await overflow(page)).toEqual([]);
-      expect(await cut(page)).toEqual([]);
+      expect.soft(await overflow(page), address).toEqual([]);
+      expect.soft(await cut(page), address).toEqual([]);
       await shoot(page, `app-long-${name}${address.replaceAll("/", "-").replace(/-$/, "") || "-home"}`, address === "/" || address === "/guide/");
     }
     await openEditor(page);
@@ -572,8 +631,8 @@ for (const [name, width, height] of [
       await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).click();
       await expect(page.getByRole("tab", { name: new RegExp(`^${tab}`) })).toHaveAttribute("aria-selected", "true");
       await lengthen(page);
-      expect(await overflow(page)).toEqual([]);
-      expect(await cut(page)).toEqual([]);
+      expect.soft(await overflow(page), tab).toEqual([]);
+      expect.soft(await cut(page), tab).toEqual([]);
       await shoot(page, `app-long-${name}-${tab.toLowerCase()}`);
     }
   });

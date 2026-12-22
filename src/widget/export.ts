@@ -1,7 +1,7 @@
 // Writes a calculator down as one piece of HTML that needs nothing else: no
 // server, no library, not even CalcCanvas. It carries the source of the very
 // functions the editor runs, so both always come to the same total.
-import type { Config } from "../engine/config";
+import type { Config, Style } from "../engine/config";
 import { createFormula } from "../engine/formula";
 import { createMath } from "../engine/number";
 import { createQuote } from "../engine/quote";
@@ -43,14 +43,22 @@ place.dataset.ready = "";
 /** Paste it into a page: the calculator takes on the look of that page. */
 export const snippet = (config: Config): string => `<!-- ${config.title.replace(/--+|[<>]/g, " ").trim()}, made with CalcCanvas -->\n<div data-calccanvas="${nameOf(config)}"></div>\n<script>${program(config, false)}</script>`;
 
-/** A page of its own. */
-export const page = (config: Config): string => `<!doctype html>
+/** What lies around a calculator that brings a surface of its own. */
+const mats: Record<Style, string> = { page: "", classic: "#eceaf1", counter: "#cdc5ea", night: "#090d12", poster: "#e8e4ea", sketch: "#e3e9f1" };
+const dress = (style: Style, sealed: boolean): string => {
+  // Without colours of its own, a page follows the device, and a frame stays white: it cannot see what is around it.
+  if (style === "page") return sealed ? "html{color-scheme:light}body{margin:0;background:#fff}" : "html{color-scheme:light dark}body{margin:0}";
+  return `html{color-scheme:${style === "night" ? "dark" : "light"}}body{margin:0${sealed ? "" : `;padding:clamp(10px,3vw,40px);background:${mats[style]}`}}`;
+};
+
+/** A page of its own, or one that goes into a sealed frame. */
+export const page = (config: Config, sealed = false): string => `<!doctype html>
 <html lang="${escapeHtml(locale())}" dir="${rtl() ? "rtl" : "ltr"}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(config.title)}</title>
-<style>html{color-scheme:light dark}body{margin:0;font:16px/1.5 system-ui,sans-serif}</style>
+<style>${dress(config.style, sealed)}body{font:16px/1.5 system-ui,sans-serif}</style>
 </head>
 <body>
 <div data-calccanvas="${nameOf(config)}"></div>
@@ -61,4 +69,4 @@ export const page = (config: Config): string => `<!doctype html>
 
 /** For places that do not allow scripts: the page in a frame that is cut off from everything around it. */
 export const frame = (config: Config, height: number): string =>
-  `<iframe title="${escapeHtml(config.title)}" lang="${escapeHtml(locale())}" sandbox="allow-scripts allow-modals allow-forms allow-popups" style="width:100%;height:${Math.ceil(height)}px;border:0" srcdoc="${escapeHtml(page(config))}"></iframe>`;
+  `<iframe title="${escapeHtml(config.title)}" lang="${escapeHtml(locale())}" sandbox="allow-scripts allow-modals allow-forms allow-popups allow-popups-to-escape-sandbox" style="width:100%;height:${Math.ceil(height)}px;border:0" srcdoc="${escapeHtml(page(config, true))}"></iframe>`;

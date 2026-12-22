@@ -54,7 +54,7 @@ function Hours() {
         <NumberWindow name="hours" />
       </div>
       <Fader id={id} value={hours} min={min} max={max} text={`${hours} ${unit}`} describedBy={`${id}-help`} onChange={(value) => shop.answer("hours", value)} />
-      <div className="fader-marks" aria-hidden="true" dir="ltr">
+      <div className="fader-marks" aria-hidden="true">
         {marks.map((mark) => (
           <span key={mark} data-lit={mark <= hours || undefined}>
             {mark}

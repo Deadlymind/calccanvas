@@ -1,6 +1,7 @@
 "use client";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { useState } from "react";
 import { t } from "@/i18n";
+import { turnTabs } from "@/ui/tabs";
 import { useLocale } from "@/use-locale";
 import { Calculator } from "@/widget/Calculator";
 import { night, plain, play } from "./fonts";
@@ -57,16 +58,7 @@ export function Sites() {
   useLocale();
   const { config, answers, setAnswers } = useShop();
   const [open, setOpen] = useState(0);
-  const tabs = useRef<HTMLDivElement>(null);
   const shop = shops[open];
-  const turn = (event: KeyboardEvent) => {
-    const forward = document.documentElement.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
-    const next = event.key === "Home" ? 0 : event.key === "End" ? shops.length - 1 : event.key === forward ? (open + 1) % shops.length : /^Arrow(Left|Right)$/.test(event.key) ? (open + shops.length - 1) % shops.length : -1;
-    if (next < 0) return;
-    event.preventDefault();
-    setOpen(next);
-    tabs.current?.querySelectorAll("button")[next].focus();
-  };
   return (
     <section className="street">
       <div className="wide">
@@ -74,9 +66,9 @@ export function Sites() {
           <h2>It dresses like the page it is on</h2>
           <p>Paste the calculator into a website and it takes over the typeface, the text colour and the colour of the links. This is the one from the till, with your prices, in three shops that would never share a stand at a trade fair.</p>
         </div>
-        <div ref={tabs} role="tablist" aria-label={t("Websites")} className="signs" data-user-content="">
+        <div role="tablist" aria-label={t("Websites")} className="signs" data-user-content="" onKeyDown={turnTabs(open, shops.length, setOpen)}>
           {shops.map(({ id, name, font }, index) => (
-            <button key={id} type="button" role="tab" id={`sign-${id}`} aria-selected={index === open} aria-controls="shop-window" tabIndex={index === open ? 0 : -1} className={`shop-sign ${font}`} data-shop={id} translate="no" onClick={() => setOpen(index)} onKeyDown={turn}>
+            <button key={id} type="button" role="tab" id={`sign-${id}`} aria-selected={index === open} aria-controls="shop-window" tabIndex={index === open ? 0 : -1} className={`shop-sign ${font}`} data-shop={id} translate="no" onClick={() => setOpen(index)}>
               {name}
             </button>
           ))}

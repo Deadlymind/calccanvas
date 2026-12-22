@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Config, Question } from "./config";
 import { quotes } from "./kit";
 import { settleTexts } from "./project";
+import type { QuoteWords } from "./quote";
 import { fromTemplate, templates } from "./templates";
 
 const ask = (key: string, about: Partial<Question>): Question => ({ key, kind: "slider", name: key, help: "", min: 0, max: 1000, step: 1, unit: "", start: 0, way: "each", rate: 0, tiers: [], above: false, formula: "", options: [], showIf: "", ...about });
@@ -65,6 +66,14 @@ describe("questions that depend on others", () => {
   });
 });
 
+it("writes a question mark where a price cannot be worked out, and never that it is included", () => {
+  const words = new Proxy({} as QuoteWords, { get: (_, name) => String(name) });
+  const config = shop({ questions: [ask("units", { start: 4, way: "formula", formula: "100 / (units - 4)" }), ask("bag", { kind: "switch", start: true })], own: [{ key: "share", name: "Share", rate: 1, formula: "rate / 0" }] });
+  const rows = (units: number) => quotes.write(config, { units, bag: true }, 20_000, words).items.map(({ name, amount }) => [name, amount]);
+  expect(rows(4)).toEqual([["units", "?"], ["bag", "included"], ["Share", "?"]]);
+  expect(rows(9)).toEqual([["units", "$20.00"], ["bag", "included"], ["Share", "?"]]);
+});
+
 it("never asks for less than nothing", () => {
   expect(total(shop({ questions: [ask("units", { rate: 1, start: 1 })], own: [{ key: "gift", name: "Gift", rate: -50, formula: "rate" }] })).total).toBe(0n);
 });
@@ -73,7 +82,7 @@ it("allows only answers that exist", () => {
   const hours = ask("hours", { min: 2, max: 10, step: 0.5 });
   expect([1, 11, 3.2, "4,5", "7", Number.NaN, null].map((answer) => quotes.settle(hours, answer))).toEqual([2, 10, 3, 2, 7, 2, 2]);
   expect(quotes.settle(ask("sevens", { min: 1, max: 10, step: 7 }), 9.9)).toBe(8);
-  expect(quotes.settle(ask("day", { kind: "date" }), "2027-02-30")).toBe("");
+  expect(["2027-02-28", "2027-02-30", "0002-02-28", "soon"].map((day) => quotes.settle(ask("day", { kind: "date" }), day))).toEqual(["2027-02-28", "", "", ""]);
   expect(quotes.settle(ask("which", { kind: "list", options: [{ key: "a", name: "A", price: 1 }] }), "b")).toBe("");
 });
 

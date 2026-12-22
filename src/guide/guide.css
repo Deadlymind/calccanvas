@@ -272,6 +272,7 @@
 .bench-functions code,
 .waits code {
   font: inherit;
+  justify-self: start;
 }
 .bench-functions code {
   font-size: 1.125rem;

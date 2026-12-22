@@ -173,7 +173,7 @@
 }
 /* All seven in sight, also in a low window */
 .popup.kind-popup {
-  width: 620px;
+  width: 700px;
 }
 .kind-popup .kind-list {
   grid-template-columns: repeat(2, minmax(0, 1fr));

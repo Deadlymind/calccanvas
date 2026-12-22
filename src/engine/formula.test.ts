@@ -69,6 +69,11 @@ it("says in words what is wrong and where", () => {
   }
 });
 
+it("stops at formulas that nobody could read any more", () => {
+  expect(work(`1${" + 1".repeat(240)}`)).toBe("241");
+  for (const source of [`${"(".repeat(3000)}1${")".repeat(3000)}`, `${"-".repeat(5000)}1`, `1${"+1".repeat(5000)}`]) expect(slip(source).message).toBe("This formula is too long. Split it up, for example into several lines of your own.");
+});
+
 it("never runs a formula as code", () => {
   for (const source of ["constructor", "__proto__", "toString()", "hasOwnProperty(1)", "alert(1)", "window.location", "`x`"]) expect(() => work(source)).toThrow();
 });

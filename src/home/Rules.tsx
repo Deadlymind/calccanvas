@@ -8,6 +8,7 @@ import { Brackets } from "@/formula/Brackets";
 import { FormulaField } from "@/formula/FormulaField";
 import { t } from "@/i18n";
 import { Steps } from "@/ui/Steps";
+import { turnTabs } from "@/ui/tabs";
 import { useLocale } from "@/use-locale";
 import { useShop } from "./shop";
 import "./rules.css";
@@ -72,9 +73,9 @@ export function Rules() {
         <h2>Rules you can read, line by line</h2>
         <p className="rules-lead">A price can be a plain number or a short formula. Change an answer and watch the values run through it. Then change the formula: the till above counts along.</p>
         <div className="rules-desk" data-user-content="">
-          <div className="rules-tabs" role="tablist" aria-label={t("Rules")}>
+          <div className="rules-tabs" role="tablist" aria-label={t("Rules")} onKeyDown={turnTabs(rules.indexOf(rule), rules.length, (next) => setOpen(rules[next].id))}>
             {rules.map(({ id }) => (
-              <button key={id} type="button" role="tab" id={`rule-${id}`} aria-selected={id === open} aria-controls="rule-panel" className="rules-tab" onClick={() => setOpen(id)}>
+              <button key={id} type="button" role="tab" id={`rule-${id}`} aria-selected={id === open} aria-controls="rule-panel" tabIndex={id === open ? 0 : -1} className="rules-tab" onClick={() => setOpen(id)}>
                 {ruleOf(config, id).name}
               </button>
             ))}

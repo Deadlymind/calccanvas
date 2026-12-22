@@ -101,6 +101,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     let views: View[] = [];
     let telling: ReturnType<typeof setTimeout> | undefined;
     let looking: ReturnType<typeof setTimeout> | undefined;
+    let opened = false;
     const stops: (() => void)[] = [];
 
     const root = host.shadowRoot ?? host.attachShadow({ mode: "open" });
@@ -207,8 +208,10 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
           const stop = () => clearTimeout(timer);
           const again = () => {
             held = true;
+            const before = answers[current.question.key];
             move(way);
-            timer = setTimeout(again, 70);
+            // At the end of the range the button is switched off and no longer hears that it is let go.
+            if (answers[current.question.key] !== before) timer = setTimeout(again, 70);
           };
           stops.push(stop);
           // Keeping it pressed keeps counting.
@@ -217,16 +220,17 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
             {
               type: "button",
               class: "step",
-              pointerdown: () => {
+              pointerdown: (event) => {
                 held = false;
                 stop();
-                timer = setTimeout(again, 420);
+                if (!(event as PointerEvent).button) timer = setTimeout(again, 420);
               },
               pointerup: stop,
               pointerleave: stop,
               pointercancel: stop,
-              click: () => {
-                if (!held) move(way);
+              click: (event) => {
+                // A long press has already been counted when it ends. The keyboard has no long press.
+                if (!held || !(event as MouseEvent).detail) move(way);
                 held = false;
               },
             },
@@ -339,7 +343,6 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     function numberBox(current: { question: Question }) {
       const input = el("input", {
         type: "number",
-        inputmode: "decimal",
         class: "number",
         input: () => {
           const { key, min, max } = current.question;
@@ -357,7 +360,8 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
         node: el("span", { class: "box" }, input, unit),
         paint: () => {
           const { key, kind, min, max, step } = current.question;
-          Object.assign(input, { min, max, step });
+          // The number pad of a phone may have no minus.
+          Object.assign(input, { min, max, step, inputMode: min < 0 ? "text" : "decimal" });
           if (kind === "slider") input.setAttribute("aria-label", fill(words.number, { name: current.question.name }));
           else input.id = `field-${key}`;
           if (settings.editing) input.setAttribute("aria-label", current.question.name);
@@ -410,9 +414,10 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
             help.hidden = !next.help;
           }
           field.paint();
-          const input = field.node.querySelector("input, select");
-          if (input && next.help) input.setAttribute("aria-describedby", `help-${next.key}`);
-          if (input && settings.editing && next.kind !== "pictures") input.setAttribute("aria-label", next.name);
+          const input = next.kind === "pictures" ? field.node : field.node.querySelector("input, select");
+          if (next.help) input?.setAttribute("aria-describedby", `help-${next.key}`);
+          else input?.removeAttribute("aria-describedby");
+          if (settings.editing && next.kind !== "pictures") input?.setAttribute("aria-label", next.name);
         },
         show(next) {
           field.show();
@@ -603,15 +608,15 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     }
 
     async function copyAll(): Promise<void> {
-      const written = summary();
+      const estimate = summary();
       try {
-        await navigator.clipboard.writeText(written);
+        await navigator.clipboard.writeText(estimate);
         say(copy.label, words.copied);
         setTimeout(() => say(copy.label, words.copy), 2400);
       } catch {
         // Not every frame may use the clipboard. Then the text can be copied by hand.
         manualLabel.hidden = false;
-        manual.value = written;
+        manual.value = estimate;
         manual.focus();
         manual.select();
       }
@@ -659,40 +664,44 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       enter(sums, written.sums);
       enter(after, written.after);
       const lost = quote.faults.length > 0;
-      for (const node of [total, peekSum]) say(node, lost ? "?" : sum);
+      const shown = lost ? "?" : sum;
+      for (const node of [total, peekSum]) say(node, shown);
+      total.style.setProperty("--signs", String(shown.length));
       trouble.hidden = !lost;
       say(trouble, lost ? words.fault : "");
+      // The first total stands there to be read. From then on, a new one is also said aloud.
       clearTimeout(telling);
-      telling = setTimeout(() => say(spoken, `${words.total}: ${lost ? words.fault : sum}`), 700);
+      if (opened) telling = setTimeout(() => say(spoken, `${words.total}: ${lost ? words.fault : sum}`), 700);
+      opened = true;
       manualLabel.hidden = true;
     }
 
     /** Takes over what the page around it looks like. */
     function adapt(): void {
       const { accent } = config;
-      const place = host.parentElement ?? document.body;
       const page = config.style === "page";
       const own = getComputedStyle(calc);
       const ink = parseColour(own.color);
-      let ground: Colour = [255, 255, 255, 1];
-      if (page) {
-        for (let node: Element | null = host; node; node = node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null) {
-          const found = parseColour(getComputedStyle(node).backgroundColor);
-          if (found[3] < 0.5) continue;
-          ground = found;
-          break;
-        }
-      } else ground = parseColour(own.backgroundColor);
+      let ground = parseColour(own.backgroundColor);
       let colour: Colour = [42, 35, 80, 1];
-      const wanted = getComputedStyle(host).getPropertyValue("--calc-accent").trim();
-      if (wanted) colour = parseColour(wanted);
-      else if (accent !== "page") colour = parseColour(`rgb(${[1, 3, 5].map((at) => Number.parseInt(accent.slice(at, at + 2), 16)).join(", ")})`);
-      else {
-        const link = el("a", { href: "#", style: "position:absolute;visibility:hidden" }, "x");
-        place.append(link);
-        colour = parseColour(getComputedStyle(link).color);
+      if (page || accent === "page") {
+        // A link of this page, on the colour that an empty page has. At night that may be a dark one.
+        const link = el("a", { href: "#", style: "position:absolute;visibility:hidden;background:Canvas" }, "x");
+        (host.parentElement ?? document.body).append(link);
+        const { color, backgroundColor } = getComputedStyle(link);
+        colour = parseColour(color);
+        if (page) ground = parseColour(backgroundColor);
         link.remove();
       }
+      for (let node: Element | null = page ? host : null; node; node = node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null) {
+        const found = parseColour(getComputedStyle(node).backgroundColor);
+        if (found[3] < 0.5) continue;
+        ground = found;
+        break;
+      }
+      const wanted = getComputedStyle(host).getPropertyValue("--calc-accent").trim();
+      if (wanted && CSS.supports("color", wanted)) colour = parseColour(wanted);
+      else if (accent !== "page") colour = parseColour(`rgb(${[1, 3, 5].map((at) => Number.parseInt(accent.slice(at, at + 2), 16)).join(", ")})`);
       const fillColour = legible(colour, ground, ink, 3);
       const [white, black]: Colour[] = [[255, 255, 255, 1], [20, 18, 30, 1]];
       calc.style.setProperty("--accent", css(fillColour));
@@ -793,7 +802,13 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     );
     glance.observe(list);
     glance.observe(totalRow);
-    stops.push(() => glance.disconnect());
+    // A bill that is taller than the window comes to rest at its lower end, where its buttons are.
+    const measure = new ResizeObserver(() => calc.style.setProperty("--tall", `${bill.offsetHeight}px`));
+    measure.observe(bill);
+    stops.push(
+      () => glance.disconnect(),
+      () => measure.disconnect(),
+    );
 
     update({});
     return {

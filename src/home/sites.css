@@ -101,6 +101,10 @@
   font-size: 1.0625rem;
   color-scheme: dark;
 }
+/* A dark shop in a dark street needs an outline. */
+.dark :is(.shop-sign, .site)[data-shop="night"] {
+  box-shadow: inset 0 0 0 1.5px rgb(200 240 75 / 0.42);
+}
 .site[data-shop="play"] {
   --link: #c2134e;
   --calc-radius: 18px;

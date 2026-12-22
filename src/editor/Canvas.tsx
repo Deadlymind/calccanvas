@@ -1,6 +1,7 @@
 "use client";
-import { type RefObject, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { kinds } from "@/engine/config";
+import { isAddress, isMail } from "@/engine/project";
 import { t } from "@/i18n";
 import { KindIcon } from "@/ui/KindIcon";
 import { closePopup, Popup } from "@/ui/Popup";
@@ -35,7 +36,7 @@ type Props = {
 };
 /** The calculator itself, with every text open for writing and a frame around the chosen question. */
 export function Canvas({ preview, fresh, openPanel }: Props) {
-  const { work, config, answers, setAnswers, select, selected, add, change, ground } = useDesk();
+  const { work, config, answers, setAnswers, select, selected, add, change, ground, small } = useDesk();
   const host = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState(0);
   const [noting, setNoting] = useState<string | null>(null);
@@ -44,6 +45,14 @@ export function Canvas({ preview, fresh, openPanel }: Props) {
     () => editing + config.questions.flatMap((question, index) => (question.help || work.ids[index] === noting ? [] : [`[data-question="${question.key}"] .help { display: none; }`])).join(""),
     [config.questions, work.ids, noting],
   );
+  const { way, mail, address } = config.request;
+  const asks = (way === "mail" && isMail(mail)) || (way === "form" && isAddress(address));
+  const asked = useRef(asks);
+  useEffect(() => {
+    // The button for requests is often further down than the counter reaches. Whoever switches it on wants to see it.
+    if (asks && !asked.current && !small) host.current?.querySelector(".canvas")?.shadowRoot?.querySelector(".ask")?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    asked.current = asks;
+  }, [asks, small]);
   const page = ground ?? "theme";
   if (preview) return <Calculator key="visitor" config={config} answers={answers} onAnswers={setAnswers} extraCss={visiting} place={page} />;
   const pick = (event: { nativeEvent: Event; target: EventTarget }) => {

@@ -80,6 +80,8 @@ export function createFormula(math: MathKit) {
 
   const parse = (source: string): Parsed => {
     const tokens = read(source);
+    // Whatever reads a formula or works it out goes as deep as its brackets do, and that has to end somewhere.
+    if (tokens.length > 500) throw slip("This formula is too long. Split it up, for example into several lines of your own.", { at: tokens[500].at, to: source.length });
     let index = 0;
     const here = () => tokens[index];
     const is = (...wanted: string[]) => here().kind === "sign" && wanted.includes(here().text);
@@ -184,9 +186,9 @@ export function createFormula(math: MathKit) {
   const isNumber = (value: Value): value is Num => value !== null && typeof value === "object" && "n" in value;
   /** Yes or no: an amount counts as yes unless it is zero. */
   const holds = (value: Value): boolean => (typeof value === "boolean" ? value : value !== null && (!isNumber(value) || value.n !== 0n));
-  /** The number of a day, for dates that exist: 30 February does not. */
+  /** The number of a day, for dates that exist: 30 February does not. The year 0002 is one that is still being typed. */
   const dayOf = (text: string): number | undefined => {
-    const time = /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.parse(text) : Number.NaN;
+    const time = /^[1-9]\d{3}-\d{2}-\d{2}$/.test(text) ? Date.parse(text) : Number.NaN;
     return Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== text ? undefined : time / 86_400_000;
   };
 

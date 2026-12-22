@@ -32,6 +32,9 @@
   /* Fits whatever the total needs. */
   font-size: min(5.25rem, calc(100cqi / (var(--signs) * 0.61)));
 }
+.display-number {
+  display: inline-flex;
+}
 .display-sum .cell {
   display: inline-block;
   width: 0.655em;

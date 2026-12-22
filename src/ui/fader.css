@@ -1,6 +1,7 @@
 /* A slider with a cap to push, as on a mixing desk */
 .fader {
   --cap: 34px;
+  --to: right;
   appearance: none;
   display: block;
   width: 100%;
@@ -10,19 +11,23 @@
   cursor: grab;
   touch-action: pan-y;
 }
+[dir="rtl"] .fader {
+  --to: left;
+  direction: rtl;
+}
 .fader:active {
   cursor: grabbing;
 }
 .fader::-webkit-slider-runnable-track {
   height: 14px;
   border-radius: 7px;
-  background: linear-gradient(to right, var(--display) calc(var(--cap) / 2 + var(--part) * (100% - var(--cap))), var(--groove) 0);
+  background: linear-gradient(to var(--to), var(--display) calc(var(--cap) / 2 + var(--part) * (100% - var(--cap))), var(--groove) 0);
   box-shadow: 0 2px 0 var(--body-high);
 }
 .fader::-moz-range-track {
   height: 14px;
   border-radius: 7px;
-  background: linear-gradient(to right, var(--display) calc(var(--cap) / 2 + var(--part) * (100% - var(--cap))), var(--groove) 0);
+  background: linear-gradient(to var(--to), var(--display) calc(var(--cap) / 2 + var(--part) * (100% - var(--cap))), var(--groove) 0);
   box-shadow: 0 2px 0 var(--body-high);
 }
 .fader::-webkit-slider-thumb {

@@ -41,7 +41,8 @@
   --field-edge: #8c84b5;
   --field-quiet: #564e7c;
 
-  --sans: var(--font-lexend), "Loadout Script", system-ui, sans-serif;
+  /* "Loadout Script" only has Arabic, Bengali and Devanagari letters. */
+  --sans: "Loadout Script", var(--font-lexend), system-ui, sans-serif;
   --side: clamp(16px, 4.4vw, 72px);
   --width: 1360px;
 
@@ -357,6 +358,20 @@ table {
 .dark .only-light,
 html:not(.dark) .only-dark {
   display: none;
+}
+
+/*
+  Scripts whose letters join keep the spacing they need. The Latin letters and
+  numbers among them stay in the typeface of the till.
+*/
+html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(body, body *) {
+  letter-spacing: normal !important;
+}
+html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) body {
+  font-family: var(--sans) !important;
+}
+html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) body :is(h1, h2, h3, p, a, button, label, input, select, textarea, dt, dd, th, td):not([translate="no"]) {
+  font-family: inherit !important;
 }
 
 /* Header */

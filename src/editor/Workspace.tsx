@@ -37,6 +37,8 @@ type Props = {
   opening: boolean;
 };
 
+const onCounter = (target: EventTarget): boolean => target instanceof Element && target.matches(".stage, .sheet");
+
 /** One open project. Another project gets a workspace of its own. */
 export function Workspace({ open, onOpen, opening }: Props) {
   const language = useLocale();
@@ -65,6 +67,7 @@ export function Workspace({ open, onOpen, opening }: Props) {
   const [ground, setGround] = useState<Ground | null>(null);
   const [embedding, setEmbedding] = useState(false);
   const fresh = useRef<string | null>(null);
+  const pressed = useRef(false);
 
   const title = readText(draft.title);
   const keep = open.keep || history.canUndo || history.canRedo;
@@ -233,7 +236,11 @@ export function Workspace({ open, onOpen, opening }: Props) {
         <div
           className="stage"
           onPointerDown={(event) => {
-            if (event.target instanceof Element && event.target.matches(".stage, .sheet")) mark(null);
+            pressed.current = onCounter(event.target);
+          }}
+          onPointerUp={(event) => {
+            // A finger that only scrolls is never lifted here: the browser takes it over.
+            if (pressed.current && onCounter(event.target)) mark(null);
           }}
         >
           <div className="sheet" data-ground={ground ?? undefined} data-narrow={(narrow && !small) || undefined} data-preview={preview || undefined}>

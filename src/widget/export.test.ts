@@ -29,7 +29,7 @@ it("puts one script in, and nothing in the texts can end it", () => {
     expect(markup.match(/<\/script/g)).toHaveLength(1);
     expect(markup).not.toContain("<img");
   }
-  expect(frame(nasty, 700)).toMatch(/^<iframe title="&lt;\/script&gt;[^>]*sandbox="allow-scripts allow-modals allow-forms allow-popups"/);
+  expect(frame(nasty, 700)).toMatch(/^<iframe title="&lt;\/script&gt;[^>]*sandbox="allow-scripts allow-modals allow-forms allow-popups allow-popups-to-escape-sandbox"/);
   expect(frame(nasty, 700).match(/[<>]/g)).toHaveLength(4);
 });
 
@@ -38,6 +38,14 @@ it("produces scripts that parse", () => {
     const script = markup.slice(markup.indexOf("<script>") + 8, markup.lastIndexOf("</script>"));
     expect(() => new Function(script)).not.toThrow();
   }
+});
+
+it("lays a calculator with its own colours on a mat, but not inside a frame", () => {
+  const dress = (style: typeof castle.style, sealed: boolean) => /<style>(.*?)<\/style>/.exec(page({ ...castle, style }, sealed))?.[1] ?? "";
+  expect(dress("page", false)).toContain("color-scheme:light dark");
+  expect(dress("page", true)).toContain("background:#fff");
+  expect(dress("night", false)).toMatch(/color-scheme:dark.*padding:.*background:#090d12/);
+  expect(dress("night", true)).not.toMatch(/padding|background/);
 });
 
 it("speaks the language it was exported in and keeps the test orders at home", () => {

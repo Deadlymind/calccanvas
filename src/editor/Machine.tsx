@@ -1,8 +1,9 @@
 "use client";
 import { ChevronDown, Code, Coins, Download, FlaskConical, type LucideIcon, Palette, SlidersHorizontal, TriangleAlert, Users } from "lucide-react";
-import { type KeyboardEvent, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { plural, t } from "@/i18n";
 import { Display } from "@/ui/Display";
+import { turnTabs } from "@/ui/tabs";
 import { wordsOf } from "@/widget/words";
 import { type Tab, useDesk } from "./desk";
 import { LookPanel } from "./panel/LookPanel";
@@ -36,19 +37,10 @@ export function Machine({ tab: wanted, open, onTab, onDownload, onEmbed }: Props
   useEffect(() => {
     body.current?.scrollTo(0, 0);
   }, [tab, selected]);
-  const turn = (event: KeyboardEvent<HTMLElement>) => {
-    const forward = document.documentElement.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
-    const at = tabs.indexOf(tab);
-    const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : event.key === forward ? (at + 1) % tabs.length : /^Arrow(Left|Right)$/.test(event.key) ? (at + tabs.length - 1) % tabs.length : -1;
-    if (next < 0) return;
-    event.preventDefault();
-    onTab(tabs[next], open);
-    event.currentTarget.querySelectorAll("button")[next]?.focus();
-  };
   const lost = written.quote.faults.length > 0;
   return (
     <aside className="machine enamel" aria-label={t("Settings")} data-open={open || undefined}>
-      <div className="machine-tabs" role="tablist" aria-label={t("Settings")} onKeyDown={turn}>
+      <div className="machine-tabs" role="tablist" aria-label={t("Settings")} onKeyDown={turnTabs(tabs.indexOf(tab), tabs.length, (next) => onTab(tabs[next], open))}>
         {tabs.map((one) => {
           const Icon = icons[one];
           const chosen = one === tab && (open || !small);

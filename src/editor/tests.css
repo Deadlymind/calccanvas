@@ -26,6 +26,7 @@
   text-align: start;
 }
 .extreme strong {
+  white-space: nowrap;
   font-size: 1.125rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -84,6 +85,7 @@
 .receipt {
   --tooth: 7px;
   flex: 0 0 178px;
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -140,7 +142,8 @@
   font-variant-numeric: tabular-nums;
 }
 .receipt-total strong {
-  font-size: 1.5rem;
+  font-size: min(1.5rem, calc((100cqi - 26px) / (var(--signs) * 0.58)));
+  white-space: nowrap;
   font-weight: 650;
   letter-spacing: -0.03em;
   line-height: 1.35;
@@ -171,7 +174,6 @@
     gap: 18px;
   }
   .extreme {
-    min-width: 216px;
     gap: 14px;
     padding-inline: 13px;
   }

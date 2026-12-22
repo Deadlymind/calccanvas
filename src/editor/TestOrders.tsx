@@ -1,6 +1,6 @@
 "use client";
 import { Check, Eye, Plus, X } from "lucide-react";
-import { useRef } from "react";
+import { type CSSProperties, useRef } from "react";
 import type { Answers } from "@/engine/config";
 import type { Extreme } from "@/engine/extremes";
 import { quotes } from "@/engine/kit";
@@ -60,6 +60,7 @@ export function TestOrders() {
         {trials.map((trial, index) => {
           const { total, difference, lost } = judge(config, trial);
           const named = { name: trial.name };
+          const sum = lost ? "?" : money(total);
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: an order has no mark of its own, and its field stays with its place
             <li key={index} className="receipt" data-shown={shown(trial.answers) || undefined}>
@@ -68,7 +69,7 @@ export function TestOrders() {
                 <X size={15} aria-hidden="true" />
               </button>
               <button type="button" className="receipt-total" title={t("Show it in the calculator")} onClick={() => setAnswers(trial.answers)}>
-                <strong>{lost ? "?" : money(total)}</strong>
+                <strong style={{ "--signs": sum.length } as CSSProperties}>{sum}</strong>
                 <span className="aloud">{t("Show “{name}” in the calculator", named)}</span>
                 <Eye size={16} aria-hidden="true" />
               </button>

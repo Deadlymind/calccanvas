@@ -273,15 +273,20 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
     const each = priceOf(config.currency, config.locale);
     const percent = (value: number) => new Intl.NumberFormat(config.locale, { maximumFractionDigits: 6 }).format(value);
     const fill = (text: string, name: string, value: string) => text.replace(`{${name}}`, () => value);
+    // What cannot be worked out is not free of charge.
+    const lost = (where: string) => quote.faults.some((fault) => fault.where === where);
     const items = quote.lines.flatMap((line): Row[] => {
       if (line.from === "fee") return [{ key: "fee", name: words.fee, amount: money(line.amount) }];
-      if (line.from === "own") return line.amount ? [{ key: `own-${line.key}`, name: config.own.find((one) => one.key === line.key)?.name ?? "", amount: money(line.amount) }] : [];
+      if (line.from === "own") {
+        const amount = lost(`${line.key}.own`) ? "?" : line.amount ? money(line.amount) : undefined;
+        return amount ? [{ key: `own-${line.key}`, name: config.own.find((one) => one.key === line.key)?.name ?? "", amount }] : [];
+      }
       const question = config.questions.find((one) => one.key === line.key);
       const answer = question && chosen(config, question, answers);
       if (!question || (answer === undefined && !line.amount)) return [];
       if (question.way === "none") return [{ key: question.key, name: question.name, detail: answer || words.yes }];
       const price = books.each(question);
-      return [{ key: question.key, name: question.name, detail: price?.n ? `${answer} × ${each(price)}` : answer, amount: line.amount ? money(line.amount) : words.included }];
+      return [{ key: question.key, name: question.name, detail: price?.n ? `${answer} × ${each(price)}` : answer, amount: lost(`${question.key}.formula`) ? "?" : line.amount ? money(line.amount) : words.included }];
     });
     const sums: Row[] = [];
     if (quote.discount) sums.push({ key: "discount", name: fill(words.discount, "rate", percent(config.discount)), amount: money(-quote.discount) });

@@ -65,7 +65,7 @@ export function Shelf({ id, title, draft, onOpen, onDuplicate, onLeave, onTempla
     <>
       <button type="button" className="project-button" popoverTarget="shelf" onClick={(event) => hangFrom(event.currentTarget, "shelf")}>
         <FolderOpen size={20} aria-hidden="true" />
-        <span className="aloud">{t("Projects")}</span>
+        <span className="project-word">{t("Projects")}</span>
         <span className="project-title" dir="auto">
           {title || t("Untitled")}
         </span>

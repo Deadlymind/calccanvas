@@ -47,6 +47,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The button says the name of the project, and on a phone, where that has no room, what is behind it. */
+.project-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@container top (max-width: 460px) {
+  .project-word {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .project-title {
+    position: absolute;
+    width: 1px;
+    clip-path: inset(50%);
+  }
+}
 :is(.project-button, .view-button, .workspace-tools .icon-button):hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 9%, transparent);
 }
@@ -93,6 +115,8 @@
   scrollbar-width: thin;
   scrollbar-color: var(--edge) transparent;
   padding: 2px 20px 36px 4px;
+  /* The bill of the calculator asks how high its window is. */
+  container-type: size;
 }
 .sheet {
   --page: #ffffff;
@@ -178,6 +202,9 @@
   .workspace {
     grid-template-columns: minmax(0, 1fr) 372px;
   }
+  .machine-foot .key {
+    padding-inline: 14px;
+  }
   .sheet {
     padding: 36px 32px 48px 58px;
   }
@@ -209,6 +236,7 @@
   .stage {
     overflow: visible;
     padding: 0;
+    container-type: normal;
   }
   .sheet,
   .sheet[data-preview] {
@@ -246,5 +274,6 @@
   }
   .stage {
     overflow: visible;
+    container-type: normal;
   }
 }
