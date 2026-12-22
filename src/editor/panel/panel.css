@@ -324,6 +324,7 @@
 }
 .swatches .key {
   flex: 1 0 100%;
+  margin-block-end: 6px;
 }
 .swatch {
   position: relative;

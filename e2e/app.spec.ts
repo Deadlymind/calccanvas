@@ -360,6 +360,44 @@ test.describe("the editor", () => {
     await expect(page.getByText("No projects are saved in this browser.")).toBeVisible();
   });
 
+  test("keeps what was written just before the page is left", async ({ page }) => {
+    const title = page.getByRole("textbox", { name: "Title", exact: true });
+    await openEditor(page);
+    await title.fill("Written and gone");
+    await page.reload();
+    await settle(page);
+    await expect(title).toHaveText("Written and gone");
+    await title.fill("Gone again");
+    await page.goto("/faq/");
+    await openEditor(page);
+    await expect(title).toHaveText("Gone again");
+  });
+
+  test("keeps a project in step between two tabs", async ({ page, context }) => {
+    const title = (tab: Page) => tab.getByRole("textbox", { name: "Title", exact: true });
+    await openEditor(page);
+    await title(page).fill("From the first tab");
+    await kept(page);
+    const other = await context.newPage();
+    await openEditor(other);
+    await expect(title(other)).toHaveText("From the first tab");
+    await title(other).fill("From the second tab");
+    await expect(title(page)).toHaveText("From the second tab");
+    // The first tab was worked in before. Leaving it must not bring back what it knew then.
+    await page.goto("/privacy/");
+    await expect(page.getByText("1 project is saved in this browser.")).toBeVisible();
+    await openEditor(other);
+    await expect(title(other)).toHaveText("From the second tab");
+    // Nor does a deleted project come back from a tab that still shows it.
+    await title(other).fill("About to go");
+    await kept(other);
+    await page.getByRole("button", { name: "Clear saved work" }).click();
+    await page.getByRole("button", { name: "Delete all projects for good" }).click();
+    await expect(title(other)).toHaveText("Price your party");
+    await other.goto("/privacy/");
+    await expect(other.getByText("No projects are saved in this browser.")).toBeVisible();
+  });
+
   test("saves a project file and refuses a broken one", async ({ page }) => {
     await openEditor(page, "/editor/?template=move");
     const before = await display(page).textContent();

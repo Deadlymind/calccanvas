@@ -8,7 +8,7 @@ import { check, type Draft, limits, openProject, readText, settleTexts, writePro
 import { fromTemplate, type TemplateId, templateIds, templates } from "@/engine/templates";
 import { sayProblem } from "@/formula/say";
 import { t } from "@/i18n";
-import { type Command, fileName, save, toast, useCommands, useDraft, useHistory, useIntake } from "@/kit";
+import { type Command, fileName, save, toast, useCommands, useHistory, useIntake } from "@/kit";
 import { useLocale } from "@/use-locale";
 import { page } from "@/widget/export";
 import { wordsOf } from "@/widget/words";
@@ -18,9 +18,10 @@ import { Embed } from "./Embed";
 import { kindTitle } from "./kinds";
 import { Machine } from "./Machine";
 import { Shelf } from "./Shelf";
-import { draftOf, draftVersion, keepProject, newId, putOnShelf, readProject, rememberLast } from "./shelf-store";
+import { newId, readProject, type Stored } from "./shelf-store";
 import { TestOrders } from "./TestOrders";
 import { Toolbar } from "./Toolbar";
+import { useKept } from "./useKept";
 import { addQuestion, duplicateQuestion, moveQuestion, newMark, nextTitle, opened, removeQuestion, type Work } from "./work";
 import "./workspace.css";
 
@@ -29,6 +30,8 @@ export type Open = {
   draft: Draft;
   /** Worth keeping even before anything is changed. Untouched examples are not. */
   keep: boolean;
+  /** When this version was written, if it comes from the shelf. */
+  at?: number;
 };
 type Props = {
   open: Open;
@@ -70,32 +73,22 @@ export function Workspace({ open, onOpen, opening }: Props) {
   const pressed = useRef(false);
 
   const title = readText(draft.title);
-  const keep = open.keep || history.canUndo || history.canRedo;
-  // What is stored was read before the project was opened.
-  const { savedAt, refused } = useDraft(draftOf(open.id), keep ? draft : null, () => undefined, draftVersion);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the shelf notes the title a project has whenever it is saved
-  useEffect(() => {
-    if (!savedAt || !keep) return;
-    rememberLast(open.id);
-    void putOnShelf({ id: open.id, title, at: savedAt });
-  }, [savedAt]);
+  const changed = history.canUndo || history.canRedo;
+  /** Opens a project from the shelf, or the example when it is no longer there. */
+  const take = (id: string | undefined, stored: Stored | undefined) => onOpen(id !== undefined && stored ? { id, ...stored, keep: true } : { id: newId(), draft: fromTemplate("castle"), keep: false });
+  const { saved, refused, finish } = useKept({ ...open, draft, changed, onOther: (stored) => take(open.id, stored) });
   /** Opens another project. What has just been written into this one is kept first. */
   const leave = (next: Open) => {
-    if (keep && !refused) void keepProject({ id: open.id, title, at: Date.now() }, draft).catch(() => undefined);
+    finish();
     onOpen(next);
   };
   const start = (id: TemplateId) => leave({ id: newId(), draft: fromTemplate(id), keep: false });
   const reopen = async (id: string) => {
-    try {
-      leave({ id, draft: await readProject(id), keep: true });
-    } catch {
-      toast.error(t("This project could not be read."));
-    }
+    const stored = await readProject(id).catch(() => undefined);
+    if (stored) leave({ id, ...stored, keep: true });
+    else toast.error(t("This project could not be read."));
   };
-  const abandon = async (next: string | undefined) => {
-    const other = next === undefined ? undefined : await readProject(next).catch(() => undefined);
-    onOpen(next !== undefined && other ? { id: next, draft: other, keep: true } : { id: newId(), draft: fromTemplate("castle"), keep: false });
-  };
+  const abandon = async (next: string | undefined) => take(next, next === undefined ? undefined : await readProject(next).catch(() => undefined));
 
   const change = history.set;
   const hold = (to: ((now: Work) => Work) | null) => {
@@ -165,7 +158,7 @@ export function Workspace({ open, onOpen, opening }: Props) {
     if (sound()) setEmbedding(true);
   };
   const saveFile = () => save(new Blob([writeProject(config)], { type: "application/json" }), fileName(title, "json"));
-  const take = async (file: File) => {
+  const receive = async (file: File) => {
     try {
       if (file.size > limits.file) throw new Error(t("It is larger than any project can be."));
       const next = openProject(await file.text());
@@ -175,7 +168,7 @@ export function Workspace({ open, onOpen, opening }: Props) {
       toast.error(t("{name} could not be opened.", { name: file.name }), { description: error instanceof Error ? error.message : undefined });
     }
   };
-  const intake = useIntake({ accept: ".json,application/json", dropText: t("Drop to open the project"), onFiles: ([file]) => void take(file) });
+  const intake = useIntake({ accept: ".json,application/json", dropText: t("Drop to open the project"), onFiles: ([file]) => void receive(file) });
 
   const [edit, questions, files, looks] = [t("Edit"), t("Questions"), t("File"), t("View")];
   const commands: Command[] = [
@@ -215,7 +208,7 @@ export function Workspace({ open, onOpen, opening }: Props) {
   });
   useCommands(commands.map((command) => ({ ...command, run: () => newest.current.find(({ id }) => id === command.id)?.run() })));
 
-  const status = refused ? t("This browser keeps nothing. Save the project as a file.") : !keep ? t("An example to start from") : savedAt ? t("Saved in this browser") : t("Saving");
+  const status = refused ? t("This browser keeps nothing. Save the project as a file.") : !open.keep && !changed ? t("An example to start from") : saved ? t("Saved in this browser") : t("Saving");
   return (
     <DeskContext value={{ work, config, answers, setAnswers, written, problems, selected, select, change, hold, add, duplicate, show, ground, setGround, small }}>
       <div className="workspace" data-user-content="" inert={opening}>

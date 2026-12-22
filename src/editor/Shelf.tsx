@@ -30,21 +30,21 @@ export function Shelf({ id, title, draft, onOpen, onDuplicate, onLeave, onTempla
   const [list, setList] = useState<Entry[] | null>(null);
   const close = () => closePopup("shelf");
   const day = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
-  const read = (entry: Entry) => (entry.id === id ? Promise.resolve(draft) : readProject(entry.id));
+  const read = async (entry: Entry) => (entry.id === id ? draft : (await readProject(entry.id).catch(() => undefined))?.draft);
   const duplicate = async (entry: Entry) => {
-    try {
-      const source = await read(entry);
-      close();
-      onDuplicate(
-        source,
-        (list ?? []).map((one) => one.title),
-      );
-    } catch {
+    const source = await read(entry);
+    if (!source) {
       toast.error(t("This project could not be read."));
+      return;
     }
+    close();
+    onDuplicate(
+      source,
+      (list ?? []).map((one) => one.title),
+    );
   };
   const remove = async (entry: Entry) => {
-    const kept = await read(entry).catch(() => undefined);
+    const kept = await read(entry);
     if (entry.id === id) {
       close();
       await onLeave(list?.find((one) => one.id !== id)?.id);
