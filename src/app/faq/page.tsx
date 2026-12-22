@@ -1,4 +1,5 @@
 import { metaOf } from "../meta";
+import "@/ui/roll.css";
 import "../article.css";
 
 export const metadata = metaOf("/faq/", "FAQ", "How the calculator gets onto your website, where requests go, what it can work out and what it costs.");
@@ -15,6 +16,9 @@ const questions = [
   ["What does it cost?", "Nothing. There is no account and no advertising, exported calculators show no branding, and the source is open."],
 ] as const;
 
+/** What the last answer looks like as a receipt. */
+const free = ["Editor", "Formulas", "Embed code", "Download HTML"] as const;
+
 export default function Page() {
   const data = {
     "@context": "https://schema.org",
@@ -23,7 +27,27 @@ export default function Page() {
   };
   return (
     <article className="wide article">
-      <h1>Questions from the other side of the counter</h1>
+      <div className="page-top">
+        <h1>Questions from the other side of the counter</h1>
+        <section className="roll" aria-label="What does it cost?">
+          <div className="roll-paper torn" data-receipt="">
+            <p className="roll-name">CalcCanvas itself</p>
+            <p className="roll-note">Free, without an account, and the source is open</p>
+            <ul className="roll-lines">
+              {free.map((name) => (
+                <li key={name}>
+                  <span>{name}</span>
+                  <span translate="no">£0.00</span>
+                </li>
+              ))}
+            </ul>
+            <p className="roll-total">
+              <span>Estimated total</span>
+              <strong translate="no">£0.00</strong>
+            </p>
+          </div>
+        </section>
+      </div>
       <div className="questions-list">
         {questions.map(([question, answer]) => (
           <div key={question}>

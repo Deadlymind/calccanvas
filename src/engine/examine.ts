@@ -11,7 +11,7 @@ type Use = { where: string; source: string; wants: "amount" | "condition"; rate:
 type Sort = "number" | "truth" | "date" | { text: string } | { choice: Question };
 
 /** Every formula of a calculator, and where it stands. */
-export function formulasOf(config: Config): Use[] {
+function formulasOf(config: Config): Use[] {
   return [
     ...config.questions.flatMap((question): Use[] => [
       ...(question.showIf.trim() ? [{ where: `${question.key}.showIf`, source: question.showIf, wants: "condition" as const, rate: false, subtotal: false }] : []),

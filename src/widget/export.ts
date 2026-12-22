@@ -10,7 +10,7 @@ import { createWidget } from "./runtime";
 import { css } from "./style";
 import { wordsOf } from "./words";
 
-export const escapeHtml = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+const escapeHtml = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 /** Data inside a script element: nothing in it can end the script. */
 const data = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
 /** The same for code, where "<" may be a comparison. It only matters where a tag could begin or end. */

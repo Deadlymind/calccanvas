@@ -1,14 +1,36 @@
 import { metaOf } from "../meta";
 import { ClearWork } from "./ClearWork";
+import "@/ui/roll.css";
 import "../article.css";
 
 export const metadata = metaOf("/privacy/", "Privacy", "Your price lists stay on your device. What this browser keeps, what an exported calculator sends, and how to delete it.");
 
+const sent = ["Your texts", "Your prices", "Your pictures", "What your visitors enter"] as const;
+
 export default function Page() {
   return (
     <article className="wide article">
-      <h1>Your prices are your business</h1>
-      <p className="article-lead">CalcCanvas works in this tab. There is no account, no server that sees your work, and no tracking.</p>
+      <div className="page-top">
+        <h1>Your prices are your business</h1>
+        <p className="article-lead">CalcCanvas works in this tab. There is no account, no server that sees your work, and no tracking.</p>
+        <section className="roll" aria-label="Sent to us so far">
+          <div className="roll-paper torn" data-receipt="">
+            <p className="roll-name">Sent to us so far</p>
+            <ul className="roll-lines">
+              {sent.map((name) => (
+                <li key={name}>
+                  <span>{name}</span>
+                  <span translate="no">0 KB</span>
+                </li>
+              ))}
+            </ul>
+            <p className="roll-total">
+              <span>Altogether</span>
+              <strong translate="no">0 KB</strong>
+            </p>
+          </div>
+        </section>
+      </div>
       <div className="keeping">
         <section>
           <h2>What this browser keeps</h2>

@@ -5,11 +5,7 @@
 .manual p {
   max-width: 34em;
 }
-.manual-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
-  grid-template-rows: auto 1fr;
-  gap: 28px clamp(32px, 6vw, 104px);
+.manual .page-top {
   padding-block-end: clamp(56px, 8vw, 112px);
 }
 .manual h1 {
@@ -22,52 +18,18 @@
   font-size: clamp(1.125rem, 1.75vw, 1.5rem);
   line-height: 1.45;
 }
-/* The list of contents hangs from a printer of its own. */
-.manual-index {
-  grid-area: 1 / 2 / 3;
-  align-self: start;
-  position: relative;
-}
-.manual-index::before {
-  content: "";
-  display: block;
-  height: 46px;
-  border-radius: 20px;
-  background:
-    linear-gradient(var(--groove) 0 0) center 26px / calc(100% - 28px) 12px no-repeat,
-    var(--body);
-  box-shadow:
-    inset 0 2px 0 var(--body-high),
-    inset 0 -6px 0 var(--body-low);
-}
-.manual-roll,
-.sums-paper {
-  --tooth: 9px;
-  background: var(--paper);
-  color: var(--paper-ink);
-  mask:
-    linear-gradient(#000 0 0) 0 calc(-1 * var(--tooth)) / 100% 100% no-repeat,
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) calc(var(--tooth) + 0.5px) repeat-x;
-}
-.manual-roll {
-  position: relative;
-  margin: -14px 26px 0;
-  padding: 22px 24px 34px;
-  background:
-    linear-gradient(rgb(33 27 63 / 0.24), transparent 22px),
-    var(--paper);
-}
-.manual-index a {
+/* The list of contents is what this page prints. */
+.roll a {
   display: block;
   padding-block: 9px;
   font-weight: 480;
   line-height: 1.35;
   text-decoration: none;
 }
-.manual-index li + li {
+.roll li + li {
   border-block-start: 1px solid var(--paper-line);
 }
-.manual-index a:hover {
+.roll a:hover {
   text-decoration: underline;
 }
 
@@ -476,14 +438,6 @@
   }
 }
 @media (max-width: 940px) {
-  .manual-top {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .manual-index {
-    grid-area: auto;
-    width: 100%;
-    max-width: 520px;
-  }
   .manual-part,
   .manual-part[data-wide] .manual-words {
     grid-template-columns: minmax(0, 1fr);

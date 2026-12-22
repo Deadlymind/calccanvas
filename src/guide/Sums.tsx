@@ -32,7 +32,7 @@ export function Sums() {
     deposit: t("The deposit is a share of the total. It does not change it."),
   };
   return (
-    <ol className="sums-paper" data-user-content="">
+    <ol className="sums-paper torn" data-user-content="">
       {[...items, ...sums, { key: "total", name: words.total, detail: undefined, amount: total }, ...after].map((row) => (
         <li key={row.key} data-row={row.key}>
           <span className="sums-name">

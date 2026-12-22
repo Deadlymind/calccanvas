@@ -9,7 +9,6 @@
 }
 .article-lead {
   max-width: 34em;
-  margin-block-start: 24px;
   font-size: clamp(1.125rem, 1.6vw, 1.375rem);
   line-height: 1.5;
 }

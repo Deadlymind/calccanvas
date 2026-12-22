@@ -50,16 +50,18 @@
   white-space: nowrap;
   font-weight: 550;
 }
-.shelf-open[aria-current] {
-  box-shadow: inset 5px 0 0 -1px var(--persimmon);
-  padding-inline-start: 16px;
-}
-[dir="rtl"] .shelf-open[aria-current] {
-  box-shadow: inset -5px 0 0 -1px var(--persimmon);
-}
 .shelf-open small {
   font-size: 0.9375rem;
   color: var(--muted);
+}
+/* Lit, like everything that is chosen on this till. */
+.shelf-open[aria-current],
+.shelf-open[aria-current]:hover {
+  background: var(--display);
+  color: var(--display-ink);
+}
+.shelf-open[aria-current] small {
+  color: var(--display-quiet);
 }
 .shelf-templates {
   display: grid;

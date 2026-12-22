@@ -8,6 +8,7 @@ import { Volume } from "@/guide/Volume";
 import { Waits } from "@/guide/Waits";
 import { metaOf } from "../meta";
 import "@/ui/fields.css";
+import "@/ui/roll.css";
 import "@/guide/guide.css";
 
 export const metadata = metaOf("/guide/", "How it works", "Questions, prices, formulas and the ways to put a calculator on your website. Nearly everything can be tried out on the page.");
@@ -76,11 +77,11 @@ function Words({ id, children }: { id: keyof typeof parts; children: ReactNode }
 export default function Page() {
   return (
     <article className="wide manual">
-      <div className="manual-top">
+      <div className="page-top">
         <h1>How it works</h1>
         <p className="manual-lead">Write on the calculator, give every question a price, try a few orders and put the result on your website. This page covers the details, and nearly everything on it can be tried out.</p>
-        <nav className="manual-index" aria-label="On this page">
-          <ul className="manual-roll">
+        <nav className="roll" aria-label="On this page">
+          <ul className="roll-paper torn">
             {Object.entries(parts).map(([id, title]) => (
               <li key={id}>
                 <a href={`#${id}`}>{title}</a>

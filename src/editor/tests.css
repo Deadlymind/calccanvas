@@ -168,6 +168,13 @@
   color: #a32c08;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.receipt .receipt-change {
+  font-size: min(0.875rem, calc((100cqi - 34px) / (var(--signs) * 0.62)));
+}
+.receipt-change svg {
+  flex: none;
 }
 @media (max-width: 1280px) {
   .tests {

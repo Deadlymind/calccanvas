@@ -1,6 +1,7 @@
 "use client";
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
+import { limits } from "@/engine/project";
 import "./fields.css";
 
 type TextProps = {
@@ -35,6 +36,7 @@ export function TextField({ label, value, onChange, check, wrong, hint, bare = f
           id={id}
           type={type}
           value={typed ?? value}
+          maxLength={limits.text}
           placeholder={placeholder}
           dir={code ? "ltr" : "auto"}
           autoComplete="off"

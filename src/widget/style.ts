@@ -104,7 +104,7 @@ dd { margin: 0; text-align: end; font-variant-numeric: lining-nums tabular-nums;
 .peek > div { position: absolute; inset: auto 0 0; display: flex; align-items: baseline; justify-content: space-between; gap: 1em; padding-block: .6em; background: var(--ground); border-block-start: 2px solid currentColor; }
 .peek strong { white-space: nowrap; font-size: 1.5em; line-height: 1.2; font-variant-numeric: lining-nums tabular-nums; }
 
-.ask { margin-block: .75em; }
+.ask { margin-block: .75em; scroll-margin-block: 1.75em; }
 .main { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 3em; padding: .5em 1.25em; border: 0; border-radius: var(--round); background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; text-align: center; cursor: pointer; }
 .main:hover { filter: brightness(1.08); }
 .ask-form { display: grid; gap: .75em; margin-block-start: .75em; }

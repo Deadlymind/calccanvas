@@ -61,6 +61,7 @@ export function TestOrders() {
           const { total, difference, lost } = judge(config, trial);
           const named = { name: trial.name };
           const sum = lost ? "?" : money(total);
+          const moved = `${difference > 0n ? "+" : ""}${money(difference)}`;
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: an order has no mark of its own, and its field stays with its place
             <li key={index} className="receipt" data-shown={shown(trial.answers) || undefined}>
@@ -74,9 +75,8 @@ export function TestOrders() {
                 <Eye size={16} aria-hidden="true" />
               </button>
               {difference ? (
-                <button type="button" className="receipt-change" title={t("Expect the new price from now on")} aria-label={t("“{name}” changed by {amount}. Expect the new price from now on.", { ...named, amount: `${difference > 0n ? "+" : ""}${money(difference)}` })} onClick={() => change((now) => changeTrial(now, index, { expected: totalOf(config, quotes.fit(config, trial.answers)) }))}>
-                  {difference > 0n ? "+" : ""}
-                  {money(difference)}
+                <button type="button" className="receipt-change" title={t("Expect the new price from now on")} aria-label={t("“{name}” changed by {amount}. Expect the new price from now on.", { ...named, amount: moved })} style={{ "--signs": moved.length } as CSSProperties} onClick={() => change((now) => changeTrial(now, index, { expected: totalOf(config, quotes.fit(config, trial.answers)) }))}>
+                  {moved}
                   <Check size={15} aria-hidden="true" />
                 </button>
               ) : (

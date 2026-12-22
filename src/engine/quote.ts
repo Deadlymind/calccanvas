@@ -62,6 +62,8 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
     return digits;
   };
   const styleOf = (currency: string, locale: string, most?: number) => new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol", ...(most === undefined ? {} : { maximumFractionDigits: most }) });
+  /** A real minus, and in Arabic a mark that keeps the letters and the sign of “UK£” together. */
+  const tidy = (text: string): string => `${text.replace("-", "−")}${text.includes("\u200f") && /\p{L}\p{Sc}$/u.test(text) ? "\u200e" : ""}`;
   /** Writes amounts, in the smallest coin, the way a country writes them. */
   const moneyOf = (currency: string, locale = "en-US") => {
     const style = styleOf(currency, locale);
@@ -69,13 +71,13 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
     return (amount: bigint): string => {
       const size = String(amount < 0n ? -amount : amount).padStart(digits + 1, "0");
       const text = digits ? `${size.slice(0, -digits)}.${size.slice(-digits)}` : size;
-      return style.format(`${amount < 0n ? "-" : ""}${text}` as Intl.StringNumericLiteral).replace("-", "−");
+      return tidy(style.format(`${amount < 0n ? "-" : ""}${text}` as Intl.StringNumericLiteral));
     };
   };
   /** Writes the price of one piece, which may have more decimals than a coin. */
   const priceOf = (currency: string, locale = "en-US") => {
     const style = styleOf(currency, locale, 6);
-    return (value: Num): string => style.format(math.plain(value) as Intl.StringNumericLiteral).replace("-", "−");
+    return (value: Num): string => tidy(style.format(math.plain(value) as Intl.StringNumericLiteral));
   };
   /** What was answered, in words, or nothing when there is nothing to put on a quote. */
   const chosen = (config: Config, question: Question, answers: Answers): string | undefined => {

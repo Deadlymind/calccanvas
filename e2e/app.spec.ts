@@ -223,6 +223,7 @@ test.describe("the editor", () => {
     const formula = panel(page).getByRole("textbox", { name: "Formula" });
     await formula.fill("30 + rate * childs");
     await expect(panel(page).getByRole("alert")).toHaveText("There is no answer called “childs”. Did you mean “children”?");
+    await expect(panel(page).getByRole("alert")).toBeInViewport({ ratio: 1 });
     await expect(display(page)).toHaveText("No price for these answers: ?");
     await expect(page.locator('[data-question="popcorn"] .cost')).toHaveText("?");
     await shoot(page, "app-editor-mistake");
@@ -332,6 +333,7 @@ test.describe("the editor", () => {
     await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveText("First one");
     await button.click();
     await expect(shelf.getByRole("button", { name: /^Second one/ })).toBeVisible();
+    await page.waitForTimeout(250);
     await shoot(page, "app-editor-projects");
     await shelf.getByRole("button", { name: "Delete “First one”" }).click();
     await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveText("Second one");
@@ -561,13 +563,13 @@ test("works on a phone", async ({ page }) => {
   const problems = watch(page);
   await page.setViewportSize(sizes.phone);
   await openEditor(page);
+  await expect(page.locator(".project-word")).toBeInViewport({ ratio: 1 });
   await page.getByRole("textbox", { name: "Title", exact: true }).fill("Price your bounce");
   await names(page).nth(1).click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText("Hours");
   await panel(page).getByLabel("Rate", { exact: true }).fill("20");
   await expect(display(page)).toHaveText(says("£353.28"));
-  await expect(page.locator(".project-word")).toBeInViewport({ ratio: 1 });
   await shoot(page, "app-phone-settings");
   await page.getByRole("tab", { name: "Test" }).click();
   await panel(page).getByRole("button", { name: /^Largest order/ }).click();

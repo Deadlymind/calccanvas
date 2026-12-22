@@ -1,6 +1,7 @@
 "use client";
-import { type ReactNode, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import type { Problem } from "@/engine/examine";
+import { limits } from "@/engine/project";
 import { t } from "@/i18n";
 import { closePopup, hangFrom, Popup } from "@/ui/Popup";
 import { useLocale } from "@/use-locale";
@@ -25,6 +26,11 @@ export function FormulaField({ label, bare = false, value, onChange, problem, na
   useLocale();
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
+  const wrong = problem !== undefined;
+  useEffect(() => {
+    // A warning elsewhere may take room away just now. The mistake and its explanation stay in view of whoever is writing.
+    if (wrong && document.activeElement === field.current) field.current?.closest(".formula")?.scrollIntoView({ block: "nearest" });
+  }, [wrong]);
   /** Puts a word where the caret is, with the caret `back` letters before its end. */
   const insert = (name: string, back = 0) => {
     const input = field.current;
@@ -63,6 +69,7 @@ export function FormulaField({ label, bare = false, value, onChange, problem, na
           id={id}
           rows={1}
           value={value}
+          maxLength={limits.text}
           spellCheck={false}
           autoCapitalize="none"
           autoComplete="off"

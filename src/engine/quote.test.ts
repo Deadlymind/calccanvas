@@ -74,6 +74,12 @@ it("writes a question mark where a price cannot be worked out, and never that it
   expect(rows(9)).toEqual([["units", "$20.00"], ["bag", "included"], ["Share", "?"]]);
 });
 
+it("keeps the letters and the sign of a currency together in Arabic", () => {
+  expect(quotes.moneyOf("GBP", "ar-EG")(34_128n)).toMatch(/UK£\u200e$/);
+  expect(quotes.moneyOf("EUR", "ar-EG")(34_128n)).toMatch(/€$/);
+  expect(quotes.moneyOf("CAD", "vi-VN")(-34_128n)).toBe("−341,28\u00a0$");
+});
+
 it("never asks for less than nothing", () => {
   expect(total(shop({ questions: [ask("units", { rate: 1, start: 1 })], own: [{ key: "gift", name: "Gift", rate: -50, formula: "rate" }] })).total).toBe(0n);
 });
