@@ -1,0 +1,81 @@
+.embed {
+  width: min(680px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: var(--panel);
+  color: var(--ink);
+  overflow: auto;
+  box-shadow: 0 30px 90px rgb(19 14 43 / 0.45);
+}
+.embed::backdrop {
+  background: rgb(19 14 43 / 0.62);
+}
+.embed-sheet {
+  display: grid;
+  gap: 18px;
+  padding: 26px 28px 30px;
+}
+.embed-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.embed-head h2 {
+  font-size: 2rem;
+  line-height: 1.05;
+}
+.embed .key:not([data-tone], :has(:checked)) {
+  --key: var(--panel-low);
+  --key-ink: var(--ink);
+  --key-edge: var(--line);
+}
+.dark .embed .key:not([data-tone], :has(:checked)) {
+  --key: #3a3168;
+  --key-edge: #120d29;
+}
+.embed-height {
+  max-width: 200px;
+}
+.embed-code {
+  display: grid;
+  gap: 6px;
+}
+.embed-code textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--field-edge);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--field-ink);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+.embed-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+}
+.embed-foot p {
+  flex: 1 1 240px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+/* Out of sight, only to measure how tall the calculator is in a column of ordinary width */
+.embed-sample {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 640px;
+  visibility: hidden;
+  pointer-events: none;
+  height: 0;
+  overflow: hidden;
+}

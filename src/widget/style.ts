@@ -19,6 +19,7 @@ const frame = `
   --thumb: 1.5em;
   container: calc / inline-size;
   font-family: var(--calc-font, inherit);
+  font-variant-numeric: lining-nums;
   text-align: start;
   overflow-wrap: break-word;
   -webkit-tap-highlight-color: transparent;
@@ -31,7 +32,7 @@ header { padding-block-end: 1.25em; }
 .question { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5em 1em; align-items: baseline; padding-block: 1.1em; border-block-start: 1px solid var(--line); }
 .head { display: contents; }
 .name { font-weight: 600; min-width: 0; }
-.cost { font-variant-numeric: tabular-nums; text-align: end; }
+.cost { font-variant-numeric: lining-nums tabular-nums; text-align: end; }
 .field, .help { grid-column: 1 / -1; min-width: 0; }
 .help { margin: 0; font-size: .875em; color: var(--quiet); text-wrap: pretty; white-space: pre-line; }
 [data-kind=switch] { grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -41,12 +42,12 @@ input, select, textarea, button { font: inherit; color: inherit; margin: 0; lett
 :is(button, a, input, select, textarea, .table):focus-visible, .card:has(:focus-visible) { outline: 3px solid var(--accent-text); outline-offset: 2px; }
 .box { display: inline-flex; align-items: center; gap: .4em; min-height: 2.75em; padding-inline: .75em; border: 1px solid var(--edge); border-radius: var(--round); background: var(--field); }
 .box:has(:focus-visible) { outline: 3px solid var(--accent-text); outline-offset: 2px; }
-.box .number { width: calc(var(--digits, 3) * 1ch + .4em); min-width: 1.6em; padding: 0; border: 0; background: none; outline: 0; text-align: end; font-variant-numeric: tabular-nums; appearance: textfield; direction: ltr; }
+.box .number { width: calc(var(--digits, 3) * 1ch + .4em); min-width: 1.6em; padding: 0; border: 0; background: none; outline: 0; text-align: end; font-variant-numeric: lining-nums tabular-nums; appearance: textfield; direction: ltr; }
 .number::-webkit-inner-spin-button, .number::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .unit { font-size: .875em; color: var(--quiet); }
 
 .slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1em; align-items: center; }
-.ends { display: flex; justify-content: space-between; font-size: .75em; color: var(--quiet); font-variant-numeric: tabular-nums; margin-block-start: -.35em; }
+.ends { display: flex; justify-content: space-between; font-size: .75em; color: var(--quiet); font-variant-numeric: lining-nums tabular-nums; margin-block-start: -.35em; }
 input[type=range] { --to: right; appearance: none; display: block; width: 100%; height: 2.75em; margin: 0; background: none; cursor: grab; touch-action: pan-y; }
 [dir=rtl] input[type=range] { --to: left; }
 input[type=range]:active { cursor: grabbing; }
@@ -83,23 +84,23 @@ option { color: CanvasText; background: Canvas; }
 .picture img { width: 100%; height: 100%; object-fit: contain; }
 .card-name { font-weight: 600; }
 .picture[hidden] + .card-name { padding-inline-end: 1.75em; }
-.card-price { font-variant-numeric: tabular-nums; }
+.card-price { font-variant-numeric: lining-nums tabular-nums; }
 
 .bill { min-width: 0; padding: 1.5em; border-radius: var(--round); background: var(--soft); }
 dl { margin: 0; }
 .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1em; padding-block: .4em; }
 dt { min-width: 0; }
-dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+dd { margin: 0; text-align: end; font-variant-numeric: lining-nums tabular-nums; unicode-bidi: isolate; }
 .line-detail { display: block; font-size: .875em; color: var(--quiet); }
 .line-detail:empty { display: none; }
 .sums { border-block-start: 1px solid var(--line); margin-block-start: .5em; padding-block-start: .5em; }
 .total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1em; margin-block-start: .75em; padding-block: .75em; border-block-start: 2px solid currentColor; }
 .total-name { font-weight: 600; }
-.total-sum { font-size: 2.25em; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; margin-inline-start: auto; unicode-bidi: isolate; }
+.total-sum { font-size: 2.25em; line-height: 1.15; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.02em; margin-inline-start: auto; unicode-bidi: isolate; }
 .after { margin: 0; padding: 0; border: 0; }
 .trouble { margin: 0 0 .75em; font-weight: 600; }
 .peek { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; position: sticky; inset-block-end: 0; z-index: 1; margin-block-start: .5em; padding-block: .6em; background: var(--ground); border-block-start: 2px solid currentColor; }
-.peek strong { font-size: 1.5em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.peek strong { font-size: 1.5em; line-height: 1.2; font-variant-numeric: lining-nums tabular-nums; }
 
 .ask { margin-block: .75em; }
 .main { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 3em; padding: .5em 1.25em; border: 0; border-radius: var(--round); background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; text-align: center; cursor: pointer; }
@@ -126,7 +127,7 @@ table { width: 100%; border-collapse: collapse; }
 .table tr > :first-child { padding-inline-start: 0; min-width: 6em; color: var(--quiet); }
 [data-differs] td { font-weight: 600; }
 .kept-name { display: block; }
-.kept-total { font-size: 1.5em; font-variant-numeric: tabular-nums; }
+.kept-total { font-size: 1.5em; font-variant-numeric: lining-nums tabular-nums; }
 [data-lowest] { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: .15em; text-underline-offset: .2em; }
 .table tfoot .act { margin-inline-end: 1em; text-decoration: underline; text-underline-offset: .25em; }
 
@@ -138,6 +139,7 @@ table { width: 100%; border-collapse: collapse; }
 }
 @container calc (max-width: 24em) {
   .slide { grid-template-columns: minmax(0, 1fr); gap: .25em; }
+  .slide .box { justify-self: start; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5em), 1fr)); }
   .bill { padding: 1.125em; }
 }

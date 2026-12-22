@@ -9,6 +9,7 @@ export const wordsOf = () => ({
   included: t("Included"),
   yes: t("Yes"),
   without: t("Without"),
+  skipped: t("not asked"),
   discount: t("{rate}% discount"),
   minimum: t("Minimum order"),
   minimumNote: t("raised to {amount}"),

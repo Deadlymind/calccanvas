@@ -1,0 +1,234 @@
+/*
+  The workspace is the till seen from above. The calculator lies on the counter
+  as a sheet of paper, and the enamel goes around it: settings and total on the
+  side, test orders along the front.
+*/
+.workspace {
+  --corner: 34px;
+  --edges: inset 0 2px 0 var(--body-high), inset 0 -10px 0 var(--body-low);
+  display: grid;
+  grid-template:
+    "top machine" auto
+    "stage machine" minmax(0, 1fr)
+    "rail machine" auto
+    / minmax(0, 1fr) 412px;
+  height: max(660px, calc(100dvh - 60px));
+  padding: 0 16px 16px;
+}
+.workspace-top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 2px 20px 10px 4px;
+  container: top / inline-size;
+}
+.project-button,
+.view-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 13px;
+  font-weight: 550;
+  line-height: 1.2;
+}
+.project-button {
+  font-size: 1.0625rem;
+}
+.project-button svg {
+  flex: none;
+}
+.project-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.project-button, .view-button, .workspace-tools .icon-button):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.workspace-tools [aria-pressed="true"] {
+  background: var(--body);
+  color: var(--on-body);
+}
+.dark .workspace-tools [aria-pressed="true"] {
+  background: var(--key);
+}
+.workspace-tools [aria-pressed="true"]:hover {
+  background: var(--body-high);
+}
+.saved {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.workspace-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+@container top (max-width: 620px) {
+  .saved {
+    display: none;
+  }
+  .workspace-tools {
+    margin-inline-start: auto;
+  }
+}
+
+/* The counter, and the visitor's page on it */
+.stage {
+  grid-area: stage;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+  padding: 2px 20px 36px 4px;
+}
+.sheet {
+  --page: #ffffff;
+  --page-ink: #211b3f;
+  --page-link: #2a2350;
+  --frame: #cf4317;
+  --pad: #efecf8;
+  --pad-edge: #cbc4e2;
+  --room: 1.4em;
+  width: 100%;
+  max-width: 1000px;
+  margin-inline: auto;
+  padding: 44px 48px 56px 64px;
+  background: var(--page);
+  color: var(--page-ink);
+  font-size: 1rem;
+  font-weight: 400;
+  box-shadow:
+    0 1px 2px rgb(19 14 43 / 0.2),
+    0 10px 28px rgb(19 14 43 / 0.1);
+}
+.sheet a {
+  color: var(--page-link);
+}
+.sheet[data-ground="dark"],
+.dark .sheet:not([data-ground]) {
+  --page: #262235;
+  --page-ink: #f0eef8;
+  --page-link: #c4e7b8;
+  --frame: #ff8a5f;
+  --pad: #3a3450;
+  --pad-edge: #15121f;
+}
+.sheet[data-ground="sun"] {
+  --page: #ffd23f;
+  --page-ink: #2b1c00;
+  --page-link: #2a2350;
+  --frame: #a02c06;
+  --pad: #fff0b8;
+  --pad-edge: #c0920b;
+}
+.sheet[data-preview] {
+  padding-inline: 56px;
+}
+.sheet[data-narrow] {
+  max-width: 390px;
+  padding: 32px 22px 40px;
+}
+
+/* The front of the till, with the test orders */
+.rail {
+  grid-area: rail;
+  position: relative;
+  min-width: 0;
+  padding: 18px 26px 28px 24px;
+  border-start-start-radius: 24px;
+  border-end-start-radius: var(--corner);
+  box-shadow: var(--edges);
+}
+/* Where the front meets the side, the enamel is as round on the inside as it is outside. */
+.rail::before {
+  content: "";
+  position: absolute;
+  inset-block-end: calc(100% - 2px);
+  inset-inline-end: 0;
+  width: 26px;
+  height: 26px;
+  background: radial-gradient(circle at 0 0, transparent 24px, var(--body-high) 24.5px 25.5px, var(--enamel) 26px);
+}
+[dir="rtl"] .rail::before {
+  background: radial-gradient(circle at 100% 0, transparent 24px, var(--body-high) 24.5px 25.5px, var(--enamel) 26px);
+}
+
+@media (max-width: 1180px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 372px;
+  }
+  .sheet {
+    padding: 36px 32px 48px 58px;
+  }
+  .sheet[data-preview] {
+    padding-inline: 36px;
+  }
+}
+
+/* On a phone the page scrolls, and the till is a dock at the bottom that opens upwards. */
+@media (max-width: 900px) {
+  .workspace {
+    --dock: 142px;
+    display: block;
+    height: auto;
+    padding: 0 8px calc(var(--dock) + 20px);
+  }
+  .workspace-top {
+    padding: 0 0 8px;
+    gap: 4px;
+  }
+  .stage {
+    overflow: visible;
+    padding: 0;
+  }
+  .sheet,
+  .sheet[data-preview] {
+    --room: 1.75em;
+    max-width: 640px;
+    padding: 28px 22px 36px;
+  }
+  .rail,
+  .narrow-button {
+    display: none;
+  }
+  .view-button {
+    padding-inline: 10px;
+  }
+  html:has(.workspace) {
+    scroll-padding-block-end: 160px;
+  }
+  body:has(.workspace) .bottom {
+    padding-block-end: 180px;
+  }
+  /* Short messages stand above the dock, not on its keys. */
+  body:has(.workspace) .k-toasts {
+    bottom: 156px;
+  }
+}
+@media print {
+  .workspace {
+    display: block;
+    height: auto;
+  }
+  .workspace-top,
+  .rail,
+  .machine {
+    display: none;
+  }
+  .stage {
+    overflow: visible;
+  }
+}

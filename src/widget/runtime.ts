@@ -163,7 +163,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       settings.onAnswers?.(answers);
     };
     function choose(next: Answers): void {
-      answers = Object.fromEntries(config.questions.map((question) => [question.key, quotes.settle(question, next[question.key] ?? question.start)]));
+      answers = quotes.fit(config, next);
       refresh();
       settings.onAnswers?.(answers);
     }
@@ -417,7 +417,8 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
         show(next) {
           field.show();
           const chosen = quotes.chosen(config, next, answers);
-          say(cost, written.items.find((row) => row.key === next.key)?.amount ?? "");
+          const away = settings.editing && section.hasAttribute("data-away");
+          say(cost, away ? words.skipped : (written.items.find((row) => row.key === next.key)?.amount ?? ""));
           section.toggleAttribute("data-on", chosen !== undefined);
         },
       };
@@ -520,7 +521,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       comparison.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
     function paintKept(): void {
-      kept = config.compare ? kept.map((one) => ({ ...one, answers: Object.fromEntries(config.questions.map((question) => [question.key, quotes.settle(question, one.answers[question.key] ?? question.start)])) })) : [];
+      kept = config.compare ? kept.map((one) => ({ ...one, answers: quotes.fit(config, one.answers) })) : [];
       keep.node.hidden = !config.compare;
       keep.node.toggleAttribute("disabled", kept.length > 2);
       comparison.hidden = !kept.length;

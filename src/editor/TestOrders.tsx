@@ -1,0 +1,86 @@
+"use client";
+import { Check, Eye, Plus, X } from "lucide-react";
+import { useRef } from "react";
+import type { Answers } from "@/engine/config";
+import type { Extreme } from "@/engine/extremes";
+import { quotes } from "@/engine/kit";
+import { limits } from "@/engine/project";
+import { totalOf } from "@/engine/templates";
+import { judge } from "@/engine/trials";
+import { t } from "@/i18n";
+import { TextField } from "@/ui/fields";
+import { useDesk } from "./desk";
+import { useExtremes } from "./useExtremes";
+import { changeTrial, keepTrial, nextTitle, removeTrial } from "./work";
+import "./tests.css";
+
+/** The price test: the smallest and the largest order, and kept orders that show what a change does to them. */
+export function TestOrders() {
+  const { config, answers, setAnswers, change } = useDesk();
+  const list = useRef<HTMLUListElement>(null);
+  const extremes = useExtremes(config);
+  const money = quotes.moneyOf(config.currency, config.locale);
+  const { trials } = config;
+  const shown = (one: Answers) => {
+    const fitted = quotes.fit(config, one);
+    return config.questions.every(({ key }) => fitted[key] === answers[key]);
+  };
+  const full = trials.length >= limits.trials;
+  const keep = () => {
+    const names = trials.map((trial) => trial.name);
+    const name = names.includes(t("Order")) ? nextTitle(t("Order"), names) : t("Order");
+    change((now) => keepTrial(now, name, answers, totalOf(config, answers)));
+    // The new receipt waits for its name.
+    requestAnimationFrame(() => {
+      const input = list.current?.lastElementChild?.querySelector("input");
+      input?.focus();
+      input?.select();
+    });
+  };
+  const end = (title: string, extreme?: Extreme) => (
+    <button type="button" className="extreme" aria-pressed={extreme ? shown(extreme.answers) : false} disabled={!extreme} title={t("Found by trying out the ends of every question")} onClick={() => extreme && setAnswers(extreme.answers)}>
+      <span>{title}</span>
+      <strong>{extreme ? money(extreme.total) : "…"}</strong>
+    </button>
+  );
+  return (
+    <section className="tests" aria-label={t("Test orders")}>
+      <div className="extremes">
+        {end(t("Smallest order"), extremes?.lowest)}
+        {end(t("Largest order"), extremes?.highest)}
+      </div>
+      <ul ref={list} className="receipts">
+        {trials.map((trial, index) => {
+          const { total, difference, lost } = judge(config, trial);
+          const named = { name: trial.name };
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: an order has no mark of its own, and its field stays with its place
+            <li key={index} className="receipt" data-shown={shown(trial.answers) || undefined}>
+              <TextField bare label={t("Name of the order")} value={trial.name} onChange={(name) => change((now) => changeTrial(now, index, { name }), `trial-${index}`)} />
+              <button type="button" className="receipt-close" aria-label={t("Remove “{name}”", named)} title={t("Remove")} onClick={() => change((now) => removeTrial(now, index))}>
+                <X size={15} aria-hidden="true" />
+              </button>
+              <button type="button" className="receipt-total" aria-label={t("Show “{name}” in the calculator", named)} title={t("Show it in the calculator")} onClick={() => setAnswers(trial.answers)}>
+                <strong>{lost ? "?" : money(total)}</strong>
+                <Eye size={16} aria-hidden="true" />
+              </button>
+              {difference ? (
+                <button type="button" className="receipt-change" title={t("Expect the new price from now on")} aria-label={t("“{name}” changed by {amount}. Expect the new price from now on.", { ...named, amount: `${difference > 0n ? "+" : ""}${money(difference)}` })} onClick={() => change((now) => changeTrial(now, index, { expected: totalOf(config, quotes.fit(config, trial.answers)) }))}>
+                  {difference > 0n ? "+" : ""}
+                  {money(difference)}
+                  <Check size={15} aria-hidden="true" />
+                </button>
+              ) : (
+                <span className="receipt-same">{lost ? t("no price") : t("as expected")}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="key keep-key" data-size="small" disabled={full} title={full ? t("There is room for {count} orders.", { count: limits.trials }) : undefined} onClick={keep}>
+        <Plus size={18} aria-hidden="true" />
+        {t("Keep this order")}
+      </button>
+    </section>
+  );
+}

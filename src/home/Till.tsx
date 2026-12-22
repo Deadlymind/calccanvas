@@ -136,21 +136,23 @@ function Receipt() {
           Bounce & Sons
         </p>
         <p className="paper-note">{t("An invented business. The arithmetic is real.")}</p>
-        <dl>
+        <ul>
           {lines.map(({ key, name }) => {
             const row = written.items.find((item) => item.key === key);
             // The more a line costs, the heavier it is printed.
             const weight = 360 + Math.round((340 * Number(amountOf(key))) / Number(largest));
             return (
-              <div key={key} className="paper-line" data-off={!row || undefined} aria-hidden={!row || undefined} style={{ "--heavy": weight } as CSSProperties}>
+              <li key={key} className="paper-line" data-off={!row || undefined} aria-hidden={!row || undefined} style={{ "--heavy": weight } as CSSProperties}>
                 <div>
-                  <dt>{/^(castle|hours|children)$/.test(key) ? (row?.detail ?? name) : name}</dt>
-                  <dd key={row?.amount}>{row?.amount}</dd>
+                  <span>{/^(castle|hours|children)$/.test(key) ? (row?.detail ?? name) : name}</span>
+                  <span key={row?.amount} className="paper-amount">
+                    {row?.amount}
+                  </span>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </dl>
+        </ul>
       </div>
     </section>
   );
@@ -168,7 +170,7 @@ function Drawer() {
     setDraft((before) => ({ ...before, questions: before.questions.map((one) => (one.key === "castle" ? { ...one, options: one.options.map((option) => (option.key === key ? { ...option, price } : option)) } : one)) }));
   const own = (key: string) => config.own.find((line) => line.key === key)?.rate ?? 0;
   return (
-    <fieldset className="drawer" data-user-content="">
+    <fieldset className="drawer enamel" data-user-content="">
       <legend>{t("The price list. Change a price and the till recounts.")}</legend>
       <div className="drawer-boxes">
         {question(shop, "castle").options.map((option) => (
@@ -197,7 +199,7 @@ export function Till({ children }: { children: ReactNode }) {
     <div className="till">
       {children}
       <Receipt />
-      <div className="till-body" data-user-content="">
+      <div className="till-body enamel" data-user-content="">
         <div className="till-slot" aria-hidden="true" />
         <div className="till-side">
           <Display label={words.total} total={written.total} />

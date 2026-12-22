@@ -80,7 +80,7 @@ export function Rules() {
       questions: before.questions.map((one) => (one.key === open ? { ...one, formula } : one)),
     }));
   return (
-    <section className="rules">
+    <section className="rules enamel">
       <div className="wide">
         <h2>Rules you can read, line by line</h2>
         <p className="rules-lead">A price can be a plain number or a short formula. Change an answer and watch the values run through it. Then change the formula: the till above counts along.</p>

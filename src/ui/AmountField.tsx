@@ -36,6 +36,8 @@ export function AmountField({ label, value, onChange, before, after, min = -1_00
     if (fits(number) && number !== value) onChange(number);
   };
   const press = (event: KeyboardEvent) => {
+    // After an undo the field shows what is true again, not what was typed.
+    if ((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) setTyped(null);
     const way = { ArrowUp: 1, ArrowDown: -1 }[event.key];
     if (!way || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
@@ -49,7 +51,7 @@ export function AmountField({ label, value, onChange, before, after, min = -1_00
       <label htmlFor={id} className={bare ? "aloud" : "field-name"}>
         {label}
       </label>
-      <span className="amount-box">
+      <span className="field-box">
         {before ? <span aria-hidden="true">{before}</span> : null}
         <input
           id={id}

@@ -1,5 +1,6 @@
 // The projects on this device. Each one is a draft of its own; this list says
 // which there are.
+import { checkDraft, type Draft } from "@/engine/project";
 import { readKey, removeKey, writeKey } from "@/kit";
 
 export type Entry = { id: string; title: string; at: number };
@@ -10,6 +11,19 @@ export const draftOf = (id: string) => `project-${id}`;
 export const draftVersion = 2;
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
+
+type Saved = { version: number; at: number; value: unknown };
+/** Reads one project. It fails when the project is gone or too old. */
+export async function readProject(id: string): Promise<Draft> {
+  const saved = await readKey<Saved>(draftOf(id));
+  if (saved?.version !== draftVersion) throw new Error("There is no such project.");
+  return checkDraft(saved.value);
+}
+/** Writes a project down at once and puts it on the shelf. */
+export async function keepProject({ id, title, at }: Entry, draft: Draft): Promise<Entry[]> {
+  await writeKey(draftOf(id), { version: draftVersion, at, value: draft } satisfies Saved);
+  return putOnShelf({ id, title, at });
+}
 
 export async function readShelf(): Promise<Entry[]> {
   const list = await readKey<Entry[]>(place).catch(() => undefined);

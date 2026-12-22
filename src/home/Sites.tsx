@@ -18,9 +18,9 @@ function Scenery({ id }: { id: (typeof shops)[number]["id"] }) {
   if (id === "plain")
     return (
       <svg viewBox="0 0 420 150" aria-hidden="true" className="scenery">
-        <path d="M0 14q105 46 210 0t210 0" fill="none" stroke="#1d3a5f" strokeWidth="2.5" />
-        {[20, 76, 132, 188, 244, 300, 356].map((x, index) => (
-          <path key={x} d={`M${x} ${[24, 33, 29, 20, 24, 33, 29][index]}h36l-18 40z`} fill={["#0b5fa5", "#dce9f5", "#e0a100"][index % 3]} />
+        <path d="M0 14q105 46 210 0q105 46 210 0" fill="none" stroke="#1d3a5f" strokeWidth="2.5" />
+        {[20, 76, 132, 192, 240, 296, 352].map((x, index) => (
+          <path key={x} d={`M${x} ${[25, 34, 35, 24, 28, 36, 32][index]}h36l-18 40z`} fill={["#0b5fa5", "#dce9f5", "#e0a100"][index % 3]} />
         ))}
       </svg>
     );

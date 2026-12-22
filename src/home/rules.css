@@ -1,8 +1,6 @@
 /* The arithmetic, laid open on the enamel */
 .rules {
   padding-block: clamp(72px, 9vw, 128px);
-  background: var(--body);
-  color: var(--on-body);
 }
 .rules h2 {
   max-width: 14em;
@@ -88,16 +86,7 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.rule-switch[aria-checked="true"] {
-  --key: var(--display);
-  --key-ink: var(--display-ink);
-  --key-edge: var(--display-shade);
-}
-.rules .field-wrong {
-  color: #ffb4a8;
-  font-size: 1rem;
-}
-.rules .formula-box {
+.rules .field-box.formula-box {
   font-size: 1.125rem;
 }
 @media (max-width: 860px) {

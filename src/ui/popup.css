@@ -1,0 +1,36 @@
+.popup {
+  /* It may hang from a key on the enamel, but it is paper. */
+  --muted: var(--ink-quiet);
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  padding: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 1rem;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 22px 60px rgb(19 14 43 / 0.38);
+}
+.popup:popover-open {
+  animation: hang 0.14s ease-out;
+}
+@keyframes hang {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@media (max-width: 560px) {
+  .popup {
+    left: 12px !important;
+    right: 12px !important;
+    width: auto;
+  }
+}

@@ -1,7 +1,7 @@
 "use client";
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { clearShelf, readShelf } from "@/editor/shelf";
+import { clearShelf, readShelf } from "@/editor/shelf-store";
 import { plural, t } from "@/i18n";
 import { toast } from "@/kit";
 import { useLocale } from "@/use-locale";

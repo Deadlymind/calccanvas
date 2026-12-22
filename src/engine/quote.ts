@@ -104,7 +104,9 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
     const snapped = math.add(low, math.step(math.less(math.from(typed), low), size));
     return Number(math.plain(math.compare(snapped, high) > 0 ? math.less(snapped, size) : snapped, 9));
   };
-  const begin = (config: Config): Answers => Object.fromEntries(config.questions.map((question) => [question.key, settle(question, question.start)]));
+  /** One possible answer for every question. Where there is none yet, it is the one the question begins with. */
+  const fit = (config: Config, answers: Answers): Answers => Object.fromEntries(config.questions.map((question) => [question.key, settle(question, answers[question.key] ?? question.start)]));
+  const begin = (config: Config): Answers => fit(config, {});
 
   /** Opens the books on one set of answers. Everything is worked out when it is asked for. */
   const open = (config: Config, answers: Answers, today: number) => {
@@ -151,7 +153,7 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
       return result;
     };
     /** The answer, as formulas see it. A question that is not asked has no answer. */
-    const valueOf = (question: Question, place = start): Value => {
+    const answerOf = (question: Question, place = start): Value => {
       const there = shows(question, place);
       const answer = settle(question, answers[question.key]);
       if (question.kind === "switch") return there && answer === true;
@@ -187,7 +189,7 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
     ];
     /** What one piece costs right now, where every piece costs the same. */
     const each = (question: Question): Num | undefined => {
-      const quantity = valueOf(question);
+      const quantity = answerOf(question);
       if (!formula.isNumber(quantity)) return undefined;
       if (question.way === "each") return rateOf(question);
       return question.way === "volume" && !question.above ? reached(question, quantity).pop()?.rate : undefined;
@@ -199,7 +201,7 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
       return steps.reduce((sum, step, index) => math.add(sum, math.times(step.rate, math.less(steps[index + 1]?.from ?? quantity, step.from))), math.zero);
     };
     const worth = (question: Question): Num => {
-      const value = valueOf(question);
+      const value = answerOf(question);
       if (question.way === "none" || value === null || value === false || !shows(question)) return math.zero;
       const rate = rateOf(question);
       if (question.way === "formula") return amountOf(question.formula, scopeOf(rate));
@@ -219,7 +221,7 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
       today,
       value: (name, place) => {
         const question = find(name);
-        if (question) return valueOf(question, place);
+        if (question) return answerOf(question, place);
         if (name === "rate") return rate;
         if (name !== "subtotal") return undefined;
         if (subtotal === undefined) throw formula.slip("“subtotal” only works in lines of your own, because the questions are what it adds up.", place);
@@ -260,7 +262,7 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
     /** One formula by itself, with a note of every part: that is what the brackets below a formula show. */
     const trace = (source: string, about: { rate?: Num; subtotal?: bigint }, note: Note): Value => formula.evaluate(parsed(source).node, scopeOf(about.rate, about.subtotal), note);
 
-    return { quote, shows, valueOf, rateOf, costOf, each, trace };
+    return { quote, shows, answerOf, rateOf, costOf, each, trace };
   };
 
   /** The itemised quote in words, for the screen, for paper and for a message. */
@@ -292,6 +294,6 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
     return { quote, items, sums, after, total: money(quote.total) };
   };
 
-  return { open, begin, settle, chosen, write, moneyOf, priceOf, digitsOf, parsed, round, isChoice, isNumber };
+  return { open, begin, fit, settle, chosen, write, moneyOf, priceOf, digitsOf, parsed, round, isChoice, isNumber };
 }
 export type QuoteKit = ReturnType<typeof createQuote>;

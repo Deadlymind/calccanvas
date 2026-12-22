@@ -2,8 +2,11 @@
 import { type ReactNode, useId, useRef } from "react";
 import type { Problem } from "@/engine/examine";
 import { t } from "@/i18n";
+import { closePopup, hangFrom, Popup } from "@/ui/Popup";
 import { useLocale } from "@/use-locale";
+import { functionList } from "./functions";
 import { sayProblem } from "./say";
+import "@/ui/fields.css";
 import "./formula-field.css";
 
 type Props = {
@@ -22,26 +25,28 @@ export function FormulaField({ label, bare = false, value, onChange, problem, na
   useLocale();
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
-  const insert = (name: string) => {
+  /** Puts a word where the caret is, with the caret `back` letters before its end. */
+  const insert = (name: string, back = 0) => {
     const input = field.current;
     const [from, to] = input ? [input.selectionStart, input.selectionEnd] : [value.length, value.length];
     const [before, after] = [value.slice(0, from), value.slice(to)];
     const text = `${before && !/[\s(]$/.test(before) ? " " : ""}${name}${after && !/^[\s),;]/.test(after) ? " " : ""}`;
     onChange(before + text + after);
     requestAnimationFrame(() => {
+      const caret = from + text.trimEnd().length - back;
       input?.focus();
-      input?.setSelectionRange(from + text.length, from + text.length);
+      input?.setSelectionRange(caret, caret);
     });
   };
   // An empty mistake at the very end still needs something to underline.
   const at = problem ? Math.min(problem.at, value.length) : 0;
   const to = problem ? Math.max(at, Math.min(problem.to, value.length)) : 0;
   return (
-    <div className="formula" data-wrong={problem ? "" : undefined}>
+    <div className="formula" data-wrong={problem?.where}>
       <label htmlFor={id} className={bare ? "aloud" : "field-name"}>
         {label}
       </label>
-      <div className="formula-box" dir="ltr" translate="no">
+      <div className="field-box formula-box" dir="ltr" translate="no">
         <div className="formula-marks" aria-hidden="true">
           {problem ? (
             <>
@@ -86,7 +91,32 @@ export function FormulaField({ label, bare = false, value, onChange, problem, na
               {name}
             </button>
           ))}
+          <button type="button" className="chip chip-more" popoverTarget={`${id}-functions`} onClick={(event) => hangFrom(event.currentTarget, `${id}-functions`)}>
+            {t("Functions")}
+          </button>
         </fieldset>
+      ) : null}
+      {names.length ? (
+        <Popup id={`${id}-functions`} label={t("Functions")} focusFirst>
+          <ul className="function-list">
+            {functionList().map(({ name, example, meaning }) => (
+              <li key={name}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closePopup(`${id}-functions`);
+                    insert(`${name}()`, 1);
+                  }}
+                >
+                  <strong translate="no" dir="ltr">
+                    {example}
+                  </strong>
+                  <small>{meaning}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Popup>
       ) : null}
     </div>
   );

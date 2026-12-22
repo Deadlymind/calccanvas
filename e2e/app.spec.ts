@@ -1,0 +1,439 @@
+// The journeys of this app: the till on the home page, writing a calculator,
+// and what comes out of it. Every total is worked out by hand here.
+import { readFileSync } from "node:fs";
+import { type BrowserContext, type Download, expect, type Page, test } from "@playwright/test";
+import { overflow, settle, shoot, sizes, watch } from "./site";
+
+/** What stands in the green display. */
+const display = (page: Page) => page.locator(".display output").first();
+const says = (total: string) => `Estimated total: ${total}`;
+const panel = (page: Page) => page.getByRole("tabpanel");
+const names = (page: Page) => page.getByRole("textbox", { name: "Name of the question" });
+const textOf = async (download: Download) => readFileSync(await download.path(), "utf8");
+
+async function openEditor(page: Page, address = "/editor/"): Promise<void> {
+  await page.goto(address);
+  await settle(page);
+  await expect(page.locator(".workspace:not([inert])")).toBeVisible();
+}
+/** Waits until the last change has been written down. */
+async function kept(page: Page): Promise<void> {
+  await page.waitForTimeout(900);
+  await expect(page.locator(".saved")).toHaveText("Saved in this browser");
+}
+async function choose(page: Page, name: string, file: { name: string; text: string }): Promise<void> {
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press(name)]);
+  await chooser.setFiles({ name: file.name, mimeType: "application/json", buffer: Buffer.from(file.text) });
+}
+/** Another website, with nothing of this app in it. */
+async function elsewhere(context: BrowserContext, html: string): Promise<{ site: Page; problems: string[] }> {
+  const site = await context.newPage();
+  const problems = watch(site);
+  await site.setContent(html);
+  return { site, problems };
+}
+
+test.describe("the till", () => {
+  test("counts along and keeps its state on the way to the editor", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await settle(page);
+    const till = page.locator(".till");
+    await expect(display(page)).toHaveText(says("£341.28"));
+    await till.locator(".castle-key", { hasText: "Pirate ship" }).click();
+    await expect(display(page)).toHaveText(says("£371.28"));
+    await till.getByRole("switch", { name: "Popcorn machine" }).click();
+    await expect(display(page)).toHaveText(says("£318.00"));
+    await till.getByRole("switch", { name: "Popcorn machine" }).click();
+    await till.locator(".drawer").getByLabel("Helper").fill("40");
+    await expect(display(page)).toHaveText(says("£383.28"));
+    await shoot(page, "app-home-changed");
+    await page.getByRole("link", { name: "Open this in the editor" }).click();
+    await page.waitForURL("**/editor/");
+    await settle(page);
+    await expect(display(page)).toHaveText(says("£383.28"));
+    await kept(page);
+    await page.reload();
+    await settle(page);
+    await expect(display(page)).toHaveText(says("£383.28"));
+    expect(problems).toEqual([]);
+  });
+
+  test("works with the keyboard alone", async ({ page }) => {
+    await page.goto("/");
+    await settle(page);
+    await page.locator('input[name="till-castle"]:checked').focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(display(page)).toHaveText(says("£371.28"));
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Hours, as a number").first()).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("ArrowRight");
+    await expect(display(page)).toHaveText(says("£389.28"));
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(display(page)).toHaveText(says("£388.32"));
+  });
+
+  test("shows the same calculator in three websites", async ({ page }) => {
+    await page.goto("/");
+    await settle(page);
+    const accents = new Set<string>();
+    for (const shop of ["Bounce & Sons", "After Dark Inflatables", "Wobbly Towers"]) {
+      await page.getByRole("tab", { name: shop }).click();
+      await expect(page.locator(".site-calculator .total-sum")).toHaveText("£341.28");
+      accents.add(await page.locator(".site-calculator").evaluate((host) => host.shadowRoot?.querySelector<HTMLElement>(".calc")?.style.getPropertyValue("--accent") ?? ""));
+      await page.locator(".shopfront").scrollIntoViewIfNeeded();
+      await shoot(page, `app-site-${shop.split(" ")[0].toLowerCase()}`);
+    }
+    expect(accents.size).toBe(3);
+    await page.locator(".site-calculator").getByRole("switch", { name: "Generator" }).click();
+    await expect(display(page)).toHaveText(says("£395.28"));
+  });
+
+  test("explains a mistake in a formula", async ({ page }) => {
+    await page.goto("/");
+    await settle(page);
+    const field = page.getByLabel("Write it your way");
+    await field.fill("rate * roundup(childen / 12)");
+    await expect(page.getByRole("alert").filter({ hasText: "childen" })).toHaveText("There is no answer called “childen”. Did you mean “children”?");
+    await field.scrollIntoViewIfNeeded();
+    await shoot(page, "app-home-mistake");
+    await field.fill("rate * roundup(children / 6)");
+    await expect(display(page)).toHaveText(says("£383.28"));
+    await page.getByRole("button", { name: "Put the original rule back" }).click();
+    await expect(display(page)).toHaveText(says("£341.28"));
+  });
+});
+
+test.describe("the editor", () => {
+  test("is written on the calculator itself, with undo and redo", async ({ page }) => {
+    const problems = watch(page);
+    await openEditor(page);
+    await page.getByRole("textbox", { name: "Title", exact: true }).fill("Price your bounce");
+    await names(page).nth(1).click();
+    await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText("Hours");
+    await panel(page).getByLabel("Rate", { exact: true }).fill("20");
+    await expect(display(page)).toHaveText(says("£353.28"));
+    await shoot(page, "app-editor-question");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(display(page)).toHaveText(says("£341.28"));
+    await expect(panel(page).getByLabel("Rate", { exact: true })).toHaveValue("15");
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(display(page)).toHaveText(says("£353.28"));
+
+    // A new question between two others, named and priced.
+    await page.getByRole("button", { name: "Add a question below “Hours”" }).click();
+    const kinds = page.getByRole("region", { name: "Add a question", exact: true });
+    await expect(kinds.getByRole("button", { name: /^Slider/ })).toBeFocused();
+    await shoot(page, "app-editor-add");
+    await kinds.getByRole("button", { name: /^Switch/ }).click();
+    await page.keyboard.type("Candyfloss");
+    await expect(names(page).nth(2)).toHaveText("Candyfloss");
+    await panel(page).getByLabel("Price when it is on").fill("25");
+    await page.getByRole("switch", { name: "Candyfloss" }).click();
+    await expect(display(page)).toHaveText(says("£383.28"));
+
+    // Asked only for one castle.
+    await panel(page).getByRole("button", { name: "Ask it only if" }).click();
+    await expect(display(page)).toHaveText(says("£353.28"));
+    await expect(panel(page).getByLabel("Option", { exact: true })).toHaveValue("classic");
+    await panel(page).getByLabel("Option", { exact: true }).scrollIntoViewIfNeeded();
+    await shoot(page, "app-editor-condition");
+    await page.getByRole("radio", { name: /Classic castle/ }).click();
+    await expect(display(page)).toHaveText(says("£329.28"));
+
+    await kept(page);
+    await page.reload();
+    await settle(page);
+    await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveText("Price your bounce");
+    await expect(names(page)).toHaveCount(7);
+    await expect(display(page)).toHaveText(says("£353.28"));
+    expect(problems).toEqual([]);
+  });
+
+  test("moves, copies and deletes questions", async ({ page }) => {
+    await openEditor(page);
+    await names(page).nth(0).click();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect(names(page).nth(1)).toHaveText("Castle");
+    await page.keyboard.press("ControlOrMeta+d");
+    await expect(names(page).nth(2)).toHaveText("Castle 2");
+    await page.keyboard.press("Delete");
+    await expect(names(page)).toHaveCount(6);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(names(page)).toHaveCount(7);
+    // With the mouse, by the grip, to the very top.
+    await names(page).nth(3).click();
+    await expect(names(page).nth(3)).toHaveText("Children");
+    const grip = page.getByTitle("Drag to another place");
+    const from = await grip.boundingBox();
+    const to = await names(page).nth(0).boundingBox();
+    if (!from || !to) throw new Error("Nothing to drag.");
+    await page.mouse.move(from.x + 10, from.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 10, to.y - 10, { steps: 12 });
+    await expect(names(page).nth(0)).toHaveText("Children");
+    await page.mouse.up();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(names(page).nth(3)).toHaveText("Children");
+  });
+
+  test("leads to a mistake in a formula and waits with the export", async ({ page }) => {
+    await openEditor(page);
+    await names(page).nth(3).click();
+    const formula = panel(page).getByRole("textbox", { name: "Formula" });
+    await formula.fill("30 + rate * childs");
+    await expect(panel(page).getByRole("alert")).toHaveText("There is no answer called “childs”. Did you mean “children”?");
+    await expect(display(page)).toHaveText("No price for these answers: ?");
+    await shoot(page, "app-editor-mistake");
+    await page.getByRole("tab", { name: "Money" }).click();
+    await page.getByRole("button", { name: "Download HTML" }).click();
+    await expect(page.getByText("A formula needs attention first.")).toBeVisible();
+    await page.getByRole("button", { name: "1 formula needs attention" }).click();
+    await expect(formula).toBeFocused();
+    // Words are put in where the caret is.
+    await formula.fill("30 + rate * ");
+    await panel(page).getByRole("button", { name: "children", exact: true }).click();
+    await expect(formula).toHaveValue("30 + rate * children");
+    await expect(display(page)).toHaveText(says("£341.28"));
+  });
+
+  test("tests prices with orders that are kept", async ({ page }) => {
+    await openEditor(page);
+    const tests = page.getByRole("region", { name: "Test orders" });
+    await tests.getByRole("button", { name: /^Smallest order/ }).click();
+    await expect(display(page)).toHaveText(says("£130.00"));
+    await tests.getByRole("button", { name: /^Largest order/ }).click();
+    await expect(display(page)).toHaveText(says("£620.40"));
+    await tests.getByRole("button", { name: "Keep this order" }).click();
+    await page.keyboard.type("The works");
+    await expect(tests.getByRole("textbox", { name: "Name of the order" })).toHaveCount(3);
+    await page.getByRole("tab", { name: "Money" }).click();
+    await panel(page).getByLabel("Base fee").fill("10");
+    // Ten more, and the weekend share of it.
+    await expect(tests.getByRole("button", { name: /“The works” changed by \+£12\.00/ })).toBeVisible();
+    await shoot(page, "app-editor-money");
+    await tests.getByRole("button", { name: /“The works” changed by/ }).click();
+    await expect(tests.getByText("as expected")).toHaveCount(1);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(tests.getByText("as expected")).toHaveCount(0);
+  });
+
+  test("sets volume prices, options and lines of its own", async ({ page }) => {
+    await openEditor(page, "/editor/?template=shirts");
+    expect(new URL(page.url()).search).toBe("");
+    await expect(display(page)).toHaveText(says("€750.00"));
+    await names(page).nth(0).click();
+    await shoot(page, "app-editor-volume");
+    await page.getByRole("spinbutton", { name: "T-shirts" }).fill("100");
+    await expect(display(page)).toHaveText(says("€900.00"));
+    await panel(page).getByRole("switch", { name: "Only pieces above a step get its price" }).click();
+    // 25 at 14.50, 75 at 11.90 and the second colour.
+    await expect(display(page)).toHaveText(says("€1,315.00"));
+    await names(page).nth(2).click();
+    await panel(page).getByRole("button", { name: "Add an option" }).click();
+    await panel(page).getByLabel("Option 4").fill("Hemp");
+    await panel(page).getByLabel("Price of “Hemp”").fill("1");
+    await page.locator(".canvas").getByRole("combobox", { name: "Fabric" }).selectOption("hemp");
+    await expect(display(page)).toHaveText(says("€1,415.00"));
+    await page.getByRole("tab", { name: "Money" }).click();
+    await panel(page).getByRole("button", { name: "Add a percentage" }).click();
+    await expect(display(page)).toHaveText(says("€1,556.50"));
+    await panel(page).getByLabel("Tax (%)").fill("21");
+    await expect(display(page)).toHaveText(says("€1,883.37"));
+  });
+
+  test("keeps several projects and brings back a deleted one", async ({ page }) => {
+    await openEditor(page);
+    const shelf = page.getByRole("region", { name: "Projects" });
+    const button = page.locator(".project-button");
+    await page.getByRole("textbox", { name: "Title", exact: true }).fill("First one");
+    await kept(page);
+    await button.click();
+    await shelf.getByRole("button", { name: "House move" }).click();
+    await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveText("What does the move cost?");
+    await page.getByRole("textbox", { name: "Title", exact: true }).fill("Second one");
+    // Opening another project at once must not lose what was just typed.
+    await button.click();
+    await shelf.getByRole("button", { name: /^First one/ }).click();
+    await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveText("First one");
+    await button.click();
+    await expect(shelf.getByRole("button", { name: /^Second one/ })).toBeVisible();
+    await shoot(page, "app-editor-projects");
+    await shelf.getByRole("button", { name: "Delete “First one”" }).click();
+    await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveText("Second one");
+    await page.getByRole("button", { name: "Undo", exact: true }).last().click();
+    await button.click();
+    await shelf.getByRole("button", { name: /^First one/ }).click();
+    await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveText("First one");
+    await page.goto("/privacy/");
+    await expect(page.getByText("2 projects are saved in this browser.")).toBeVisible();
+    await page.getByRole("button", { name: "Clear saved work" }).click();
+    await page.getByRole("button", { name: "Delete all projects for good" }).click();
+    await expect(page.getByText("No projects are saved in this browser.")).toBeVisible();
+  });
+
+  test("saves a project file and refuses a broken one", async ({ page }) => {
+    await openEditor(page, "/editor/?template=move");
+    const before = await display(page).textContent();
+    const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+Shift+s")]);
+    expect(download.suggestedFilename()).toBe("What does the move cost.json");
+    const text = await textOf(download);
+    expect(JSON.parse(text)).toMatchObject({ version: 2, currency: "EUR", minimum: 280, deposit: 20 });
+    await openEditor(page);
+    await choose(page, "ControlOrMeta+o", { name: "broken.json", text: text.slice(0, 200) });
+    await expect(page.getByText("broken.json could not be opened.")).toBeVisible();
+    await expect(page.getByText("This file is damaged or is not a project. Open a .json file that CalcCanvas saved.")).toBeVisible();
+    await choose(page, "ControlOrMeta+o", { name: "move.json", text });
+    await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveText("What does the move cost?");
+    await expect(display(page)).toHaveText(before ?? "");
+  });
+});
+
+test.describe("what comes out", () => {
+  test("is a page that comes to the same totals", async ({ page, context }) => {
+    await openEditor(page, "/editor/?template=shirts");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download HTML" }).click()]);
+    expect(download.suggestedFilename()).toBe("Printed T-shirts.html");
+    const { site, problems } = await elsewhere(context, await textOf(download));
+    await expect(site.getByRole("heading", { level: 1 })).toHaveText("Printed T-shirts");
+    await expect(site.locator(".total-sum")).toHaveText("€750.00");
+    await site.getByRole("spinbutton", { name: "T-shirts" }).fill("100");
+    await expect(site.locator(".total-sum")).toHaveText("€900.00");
+    await site.getByRole("button", { name: "Print colours: one more" }).click();
+    await expect(site.locator(".total-sum")).toHaveText("€960.00");
+    await shoot(site, "app-export-page");
+    expect(problems).toEqual([]);
+  });
+
+  test("dresses like the page it is pasted into, or stays in a frame", async ({ page, context }) => {
+    await openEditor(page);
+    await page.getByRole("button", { name: "Embed", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Put it on your website" });
+    const code = dialog.getByLabel("Embed code");
+    await shoot(page, "app-editor-embed");
+    const { site, problems } = await elsewhere(
+      context,
+      `<!doctype html><style>body{margin:40px;font:18px/1.5 Georgia;background:#10241f;color:#f3efe2}a{color:#ffb454}button{background:red;border-radius:0}</style><h1>Parties</h1><p>Ask <a href="#">the brothers</a>.</p>${await code.inputValue()}`,
+    );
+    await expect(site.locator(".total-sum")).toHaveText("£341.28");
+    const look = await site.locator("[data-calccanvas]").evaluate((host) => {
+      const calc = host.shadowRoot?.querySelector<HTMLElement>(".calc");
+      const step = host.shadowRoot?.querySelector(".step");
+      if (!calc || !step) return [];
+      return [getComputedStyle(calc).fontFamily, getComputedStyle(calc).color, calc.style.getPropertyValue("--accent"), getComputedStyle(step).backgroundColor];
+    });
+    expect(look).toEqual(["Georgia", "rgb(243, 239, 226)", "rgb(255 180 84)", "rgba(0, 0, 0, 0)"]);
+    await shoot(site, "app-export-embedded");
+    expect(problems).toEqual([]);
+
+    await dialog.getByText("Sealed frame").click();
+    const framed = await elsewhere(context, `<body style="margin:0;width:900px">${await code.inputValue()}</body>`);
+    const inside = framed.site.frameLocator("iframe");
+    await expect(inside.locator(".total-sum")).toHaveText("£341.28");
+    expect(await inside.locator("html").evaluate((root) => root.scrollHeight <= root.clientHeight + 1)).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+
+  test("sends a request with the itemised estimate and compares two of them", async ({ page, context }) => {
+    let sent = new URLSearchParams();
+    await context.route("https://forms.example/**", (route) => {
+      sent = new URLSearchParams(route.request().postData() ?? "");
+      return route.fulfill({ contentType: "text/html", body: "Thank you" });
+    });
+    await openEditor(page);
+    await page.getByRole("tab", { name: "Visitors" }).click();
+    await panel(page).getByText("With a form").click();
+    await panel(page).getByLabel("Address that receives the form").fill("https://forms.example/bounce");
+    await shoot(page, "app-editor-visitors");
+    await page.getByRole("button", { name: "Preview" }).click();
+    const calculator = page.locator(".sheet");
+    await calculator.getByRole("button", { name: "Request a quote" }).click();
+    await calculator.getByLabel("Your name").fill("Ada");
+    await calculator.getByLabel("Your email").fill("ada@bounce.example");
+    await Promise.all([context.waitForEvent("page"), calculator.getByRole("button", { name: "Send request" }).click()]);
+    await expect.poll(() => sent.get("total")).toBe("£341.28");
+    expect(Object.fromEntries(sent)).toMatchObject({ name: "Ada", email: "ada@bounce.example", currency: "GBP" });
+    expect(sent.get("quote")).toContain("Helpers: £70.00");
+    expect(JSON.parse(sent.get("answers") ?? "")).toMatchObject({ castle: "dragon", hours: 5, weekend: true });
+
+    await calculator.getByRole("button", { name: "Keep to compare" }).click();
+    await calculator.getByRole("switch", { name: "On a weekend" }).click();
+    await calculator.getByRole("button", { name: "Keep to compare" }).click();
+    await expect(calculator.locator(".kept-total")).toHaveText(["£341.28", "£284.40"]);
+    await shoot(page, "app-editor-compare");
+    await calculator.getByRole("button", { name: "Use this one: Option A" }).click();
+    await expect(display(page)).toHaveText(says("£341.28"));
+  });
+});
+
+test("works on a phone", async ({ page }) => {
+  const problems = watch(page);
+  await page.setViewportSize(sizes.phone);
+  await openEditor(page);
+  await page.getByRole("textbox", { name: "Title", exact: true }).fill("Price your bounce");
+  await names(page).nth(1).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText("Hours");
+  await panel(page).getByLabel("Rate", { exact: true }).fill("20");
+  await expect(display(page)).toHaveText(says("£353.28"));
+  await shoot(page, "app-phone-settings");
+  await page.getByRole("tab", { name: "Test" }).click();
+  await panel(page).getByRole("button", { name: /^Largest order/ }).click();
+  await expect(display(page)).toHaveText(says("£662.40"));
+  await shoot(page, "app-phone-test");
+  await panel(page).getByRole("button", { name: "Close" }).click();
+  await expect(panel(page)).toBeHidden();
+  await shoot(page, "app-phone-question");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await kept(page);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download HTML" }).click()]);
+  expect(await textOf(download)).toContain("Price your bounce");
+  await page.reload();
+  await settle(page);
+  await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveText("Price your bounce");
+  expect(problems).toEqual([]);
+});
+
+for (const [width, height] of [
+  [1440, 900],
+  [1024, 768],
+  [768, 1024],
+  [390, 844],
+  [360, 740],
+]) {
+  test(`fits ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openEditor(page);
+    await names(page).nth(2).click();
+    expect(await overflow(page)).toEqual([]);
+    await shoot(page, `app-width-${width}-chosen`);
+    if (width <= 900) {
+      await page.getByRole("tab", { name: "Look" }).click();
+      expect(await overflow(page)).toEqual([]);
+      await shoot(page, `app-width-${width}-panel`);
+    }
+    await page.goto("/");
+    await settle(page, 1300);
+    expect(await overflow(page)).toEqual([]);
+    await shoot(page, `app-width-${width}-home`);
+  });
+}
+
+for (const [name, tab] of [
+  ["money", "Money"],
+  ["look", "Look"],
+] as const) {
+  test(`has a ${name} panel for the night`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await openEditor(page, "/editor/?template=move");
+    await names(page).nth(1).click();
+    if (name === "money") await shoot(page, "app-dark-question");
+    await page.getByRole("tab", { name: tab }).click();
+    await shoot(page, `app-dark-${name}`);
+  });
+}

@@ -216,6 +216,43 @@ export function renameEverywhere<T>(config: Config<T>, from: string, to: string)
   };
 }
 
+/** Gives an option another key: in the answers that chose it and in formulas that compare with it. */
+export function renameOption<T>(config: Config<T>, question: string, from: string, to: string): Config<T> {
+  if (from === to) return config;
+  const swap = (source: string): string => {
+    const places: { at: number; to: number }[] = [];
+    const visit = (node: Node) => {
+      if (node.type === "pair") {
+        for (const [one, other] of [
+          [node.left, node.right],
+          [node.right, node.left],
+        ])
+          if (one.type === "name" && one.name === question && other.type === "text" && other.text.toLowerCase() === from) places.push(other);
+        visit(node.left);
+        visit(node.right);
+      } else if (node.type === "call") node.args.forEach(visit);
+      else if ("inner" in node) visit(node.inner);
+    };
+    try {
+      visit(quotes.parsed(source).node);
+    } catch {
+      return source;
+    }
+    return places.sort((a, b) => b.at - a.at).reduce((text, place) => `${text.slice(0, place.at)}"${to}"${text.slice(place.to)}`, source);
+  };
+  return {
+    ...config,
+    questions: config.questions.map((one) => ({
+      ...one,
+      ...(one.key === question ? { options: one.options.map((option) => (option.key === from ? { ...option, key: to } : option)), start: one.start === from ? to : one.start } : {}),
+      showIf: swap(one.showIf),
+      formula: swap(one.formula),
+    })),
+    own: config.own.map((line) => ({ ...line, formula: swap(line.formula) })),
+    trials: config.trials.map((trial) => ({ ...trial, answers: trial.answers[question] === from ? { ...trial.answers, [question]: to } : trial.answers })),
+  };
+}
+
 /** One row of a condition: this answer, compared like this, with that. */
 export type Row = { key: string; sign: "=" | "!=" | ">" | ">=" | "<" | "<=" | "on" | "off" | "weekend" | "workday"; value: string };
 export type Rows = { join: "and" | "or"; rows: Row[] };
