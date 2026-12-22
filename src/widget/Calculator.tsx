@@ -1,6 +1,6 @@
 "use client";
 // The exported calculator inside this app.
-import { type ReactNode, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { Answers, Config } from "@/engine/config";
 import { rtl } from "@/i18n";
 import { useDrawn } from "@/ui/useDrawn";
@@ -22,14 +22,13 @@ type Props = {
   extraCss?: string;
   className?: string;
   children?: ReactNode;
-  ref?: Ref<Widget | null>;
   /** Changes when the page around the calculator looks different. */
   place?: string;
 };
 // The server has no layout to wait for.
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export function Calculator({ config, answers, onAnswers, editing = false, extraCss = "", className, children, ref, place }: Props) {
+export function Calculator({ config, answers, onAnswers, editing = false, extraCss = "", className, children, place }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const widget = useRef<Widget | null>(null);
   const tell = useRef(onAnswers);
@@ -43,7 +42,8 @@ export function Calculator({ config, answers, onAnswers, editing = false, extraC
     tell.current = onAnswers;
   });
   useBeforePaint(() => {
-    if (!host.current) return;
+    // The calculator and the fields that lie in it appear at the same moment.
+    if (!drawn || !host.current) return;
     const made = mount(host.current, { ...latest.current, answers, onAnswers: (next) => tell.current?.(next) });
     widget.current = made;
     return () => {
@@ -51,7 +51,7 @@ export function Calculator({ config, answers, onAnswers, editing = false, extraC
       widget.current = null;
     };
     // Later answers and settings are handed on below.
-  }, []);
+  }, [drawn]);
   useBeforePaint(() => {
     if (latest.current === settings) return;
     latest.current = settings;
@@ -65,7 +65,6 @@ export function Calculator({ config, answers, onAnswers, editing = false, extraC
   useBeforePaint(() => {
     if (place !== undefined) widget.current?.adapt();
   }, [place]);
-  useImperativeHandle(ref, () => widget.current as Widget);
 
   return (
     <div ref={host} className={className} data-user-content="">

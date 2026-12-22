@@ -66,6 +66,7 @@
 }
 .paper-note {
   font-size: 0.875rem;
+  text-wrap: balance;
   color: var(--paper-quiet);
   padding-block-end: 14px;
 }

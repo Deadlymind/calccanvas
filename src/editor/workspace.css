@@ -199,7 +199,7 @@
   content: "";
   position: absolute;
   inset-block-end: calc(100% - 2px);
-  inset-inline-end: 0;
+  inset-inline-end: -2px;
   width: 26px;
   height: 26px;
   background: radial-gradient(circle at 0 0, transparent 24px, var(--body-high) 24.5px 25.5px, var(--enamel) 26px);

@@ -453,6 +453,11 @@ test.describe("the editor", () => {
     await title(other).fill("Written there");
     // The later one counts. The tab with the other one says so, and offers it.
     await expect(title(page)).toHaveText("Written there");
+    await expect(messages).toContainText("You also changed this in another tab. Here is the newer version.");
+    await picture(page, "app-editor-versions");
+    await page.setViewportSize(sizes.phone);
+    await picture(page, "app-phone-versions");
+    await page.setViewportSize(sizes.desktop);
     await messages.getByRole("button", { name: "Show the other one" }).click();
     await expect(title(page)).toHaveText("Written here");
     await expect(title(other)).toHaveText("Written here");
@@ -705,6 +710,11 @@ test.describe("what comes out", () => {
     for (const gone of [".machine", ".rail", ".workspace-top", ".add-row", ".top"]) await expect(page.locator(gone), gone).toBeHidden();
     await expect(page.locator(".sheet .total-sum")).toBeVisible();
     await picture(page, "app-editor-paper");
+    // Also at night, when the counter is dark.
+    await page.emulateMedia({ media: "print", colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(page.locator(".sheet .total-sum")).toHaveCSS("color", "rgb(0, 0, 0)");
   });
 
   test("sends a request with the itemised estimate and compares two of them", async ({ page, context }) => {

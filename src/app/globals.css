@@ -56,38 +56,41 @@
   --k-font: var(--sans);
   --k-display: var(--sans);
 }
-.dark {
-  color-scheme: dark;
-  --ground: #16122e;
-  --well: #0f0b22;
-  --panel: #211b42;
-  --panel-low: #1b1638;
-  --ink: #ece9fa;
-  --ink-quiet: #b6aeda;
-  --line: #3d3566;
-  --edge: #7f76ad;
-  --body: #2a2350;
-  --body-low: #1a1538;
-  --body-high: #443a75;
-  --groove: #0b0820;
-  --key: #3a3168;
-  --key-ink: #f1eefc;
-  --key-edge: #120d29;
-  --action: #cf4317;
-  --action-edge: #6f1f06;
-  --persimmon: #ff7a4d;
-  --display: #b9dfac;
-  --display-shade: #7aa56c;
-  --paper: #efecf8;
-  --paper-line: #d3cde6;
-  --bad: #ff9d8f;
-  --focus: #ff8a5f;
-  --field: #110d26;
-  --field-ink: #f1eefc;
-  --field-edge: #7f76ad;
-  --field-quiet: #b6aeda;
-  --k-accent: #c4e7b8;
-  --k-on-accent: #1b2b14;
+/* Printed pages are dark on white, also at night. */
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --ground: #16122e;
+    --well: #0f0b22;
+    --panel: #211b42;
+    --panel-low: #1b1638;
+    --ink: #ece9fa;
+    --ink-quiet: #b6aeda;
+    --line: #3d3566;
+    --edge: #7f76ad;
+    --body: #2a2350;
+    --body-low: #1a1538;
+    --body-high: #443a75;
+    --groove: #0b0820;
+    --key: #3a3168;
+    --key-ink: #f1eefc;
+    --key-edge: #120d29;
+    --action: #cf4317;
+    --action-edge: #6f1f06;
+    --persimmon: #ff7a4d;
+    --display: #b9dfac;
+    --display-shade: #7aa56c;
+    --paper: #efecf8;
+    --paper-line: #d3cde6;
+    --bad: #ff9d8f;
+    --focus: #ff8a5f;
+    --field: #110d26;
+    --field-ink: #f1eefc;
+    --field-edge: #7f76ad;
+    --field-quiet: #b6aeda;
+    --k-accent: #c4e7b8;
+    --k-on-accent: #1b2b14;
+  }
 }
 
 *,
@@ -531,6 +534,9 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) body :is(h1, h2, h3,
   }
 }
 @media print {
+  :root {
+    --ground: #ffffff;
+  }
   .top,
   .bottom,
   .skip {
