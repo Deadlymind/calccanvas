@@ -231,8 +231,8 @@
   }
 }
 
-/* See Waits.tsx. */
-html[data-waits] .workspace[inert] :is(.workspace-top, .sheet, .rail, .machine) > * {
+/* See Curtain.tsx. */
+html[data-curtain] .workspace[inert] :is(.workspace-top, .sheet, .rail, .machine) > * {
   visibility: hidden;
 }
 

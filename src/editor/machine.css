@@ -202,7 +202,6 @@
     font-size: 0.9375rem;
   }
   .machine-download {
-    max-width: 168px;
     hyphens: auto;
   }
   .machine-embed {
@@ -214,6 +213,11 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+@media (max-width: 560px) {
+  .machine-download {
+    max-width: 168px;
   }
 }
 @media (max-width: 380px) {
