@@ -287,11 +287,17 @@
   }
   .workspace-top,
   .rail,
-  .machine {
+  .machine,
+  .add-row {
     display: none;
   }
   .stage {
     overflow: visible;
     container-type: normal;
+  }
+  .sheet[data-look] {
+    padding: 0;
+    background: none;
+    box-shadow: none;
   }
 }

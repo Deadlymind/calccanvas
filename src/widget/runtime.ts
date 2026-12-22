@@ -127,6 +127,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     const title = el(first.alone ? "h1" : "h2", { class: "title", dir: "auto" });
     const intro = el("p", { class: "intro", dir: "auto" });
     const foot = el("p", { class: "foot", dir: "auto" });
+    const dated = el("p", { class: "dated" });
     const [titleText, introText, footText] = ["title", "intro", "footer"].map(text);
     title.append(titleText);
     intro.append(introText);
@@ -159,7 +160,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     const comparison = el("section", { class: "comparison", hidden: true });
     const totalRow = el("div", { class: "total" }, totalName, total);
     const bill = el("div", { class: "bill", part: "summary" }, lines, sums, totalRow, trouble, after, ask, actions, manualLabel, foot);
-    calc.append(el("div", { class: "counter" }, el("div", { class: "questions-side" }, el("header", {}, title, intro), list, ...placed("end")), bill), peek, comparison, spoken);
+    calc.append(el("div", { class: "counter" }, el("div", { class: "questions-side" }, el("header", {}, title, intro, dated), list, ...placed("end")), bill), peek, comparison, spoken);
 
     const labelOf = (question: Question) => el(settings.editing || question.kind === "pictures" ? "div" : "label", { class: "name", id: `name-${question.key}`, dir: "auto", for: settings.editing || question.kind === "pictures" ? undefined : `field-${question.key}` });
     const change = (key: string, answer: Answers[string]) => {
@@ -626,6 +627,11 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
         manual.select();
       }
     }
+    /** An estimate on paper says when it was made. */
+    const date = () => new Intl.DateTimeFormat(config.locale, { dateStyle: "long" }).format(new Date());
+    const stamp = () => say(dated, date());
+    window.addEventListener("beforeprint", stamp);
+    stops.push(() => window.removeEventListener("beforeprint", stamp));
     /** Alone, the page prints itself. Inside another page, only the quote is printed. */
     function printAll(): void {
       if (settings.alone) {
@@ -644,7 +650,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       paper.head.append(el("style", {}, "body{font:12pt/1.45 system-ui,sans-serif;margin:1.5cm;color:#000}h1{font-size:20pt;line-height:1.2;margin:0 0 4pt}table{width:100%;border-collapse:collapse;margin:18pt 0}td{padding:6pt 0;border-top:1px solid #bbb;vertical-align:baseline}td:last-child{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}small{display:block;color:#555}.big td{font-size:16pt;font-weight:700;border-top:2px solid #000}"));
       paper.body.append(
         el("h1", {}, config.title),
-        el("p", {}, new Intl.DateTimeFormat(config.locale, { dateStyle: "long" }).format(new Date())),
+        el("p", {}, date()),
         el("table", {}, el("tbody", {}, ...items.map((one) => row(one)), ...between.map((one) => row(one)), row({ key: "", name: words.total, amount: sum }, true), ...last.map((one) => row(one)))),
         el("p", {}, config.footer),
       );

@@ -40,12 +40,13 @@ it("produces scripts that parse", () => {
   }
 });
 
-it("lays a calculator with its own colours on a mat, but not inside a frame", () => {
-  const dress = (style: typeof castle.style, sealed: boolean) => /<style>(.*?)<\/style>/.exec(page({ ...castle, style }, sealed))?.[1] ?? "";
-  expect(dress("page", false)).toContain("color-scheme:light dark");
-  expect(dress("page", true)).toContain("background:#fff");
-  expect(dress("night", false)).toMatch(/color-scheme:dark.*padding:.*background:#090d12/);
-  expect(dress("night", true)).not.toMatch(/padding|background/);
+it("lays a calculator with its own colours on a mat, but not inside a frame and not on paper", () => {
+  const dress = (style: typeof castle.style, sealed: boolean) => /<style>(.*?)@media print(.*?)<\/style>/.exec(page({ ...castle, style }, sealed))?.slice(1) ?? [];
+  expect(dress("page", false)[0]).toContain("color-scheme:light dark");
+  expect(dress("page", true)[0]).toContain("background:#fff");
+  expect(dress("night", false)[0]).toMatch(/color-scheme:dark.*padding:.*background:#090d12/);
+  expect(dress("night", true)[0]).not.toMatch(/padding|background/);
+  expect(dress("night", false)[1]).toBe("{html{color-scheme:light}body{padding:0;background:none}}");
 });
 
 it("speaks the language it was exported in and keeps the test orders at home", () => {

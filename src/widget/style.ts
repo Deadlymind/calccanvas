@@ -151,12 +151,7 @@ table { width: 100%; border-collapse: collapse; }
   .switch, .switch::before { transition: background-color .16s, inset-inline-start .16s; }
   @keyframes arrive { from { opacity: 0; translate: 0 -.4em; } }
 }
-@media print {
-  .field, .actions, .ask, .peek, .manual-label, .cost, .comparison tfoot { display: none !important; }
-  .questions { display: none; }
-  .counter { display: block; }
-  .bill { padding: 0; background: none; color: #000; box-shadow: none; }
-}
+.dated { display: none; }
 .calc[data-alone] { max-width: 68em; margin-inline: auto; padding: clamp(1em, 4vw, 3em); }
 `;
 
@@ -218,4 +213,16 @@ const sketch = `
 [data-style=sketch] .bill { background: color-mix(in srgb, var(--accent) 9%, #fff); border: 2px solid var(--edge); border-radius: var(--wobble); }
 `;
 
-export const css = [frame, surface, classic, counter, night, poster, sketch].join("").replace(/\s*\n\s*/g, "");
+/** On paper, every look is the same: what was chosen and what it costs, in black. */
+const paper = `
+@media print {
+  .questions, .actions, .ask, .peek, .manual-label, .comparison tfoot { display: none !important; }
+  .calc, .bill, .total { --quiet: #444 !important; --line: #999 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; color: #000 !important; box-shadow: none !important; }
+  .counter { display: block !important; }
+  .bill { position: static !important; }
+  .total { padding-block: .75em !important; border-block-start: 2px solid #000 !important; }
+  .dated { display: block; margin: .5em 0 0; }
+}
+`;
+
+export const css = [frame, surface, classic, counter, night, poster, sketch, paper].join("").replace(/\s*\n\s*/g, "");

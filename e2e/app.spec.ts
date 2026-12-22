@@ -534,6 +534,88 @@ test.describe("what comes out", () => {
     await expect(dialog).toBeHidden();
   });
 
+  test("copies, mails and prints the estimate", async ({ page, context }) => {
+    test.setTimeout(120_000);
+    const estimate = ["Price your party", "", "Castle: Dragon slide, £140.00", "Hours: 5 hours, £30.00", "Children: 18 children", "Popcorn machine: £44.40", "On a weekend: Yes", "Helpers: £70.00", "Weekend surcharge: £56.88", "Estimated total: £341.28", "", "Delivery and setting up are included within 20 miles."];
+    await openEditor(page);
+    // What would go to a printer: the page itself, or the sheet that is laid into it.
+    await context.addInitScript(() => {
+      const sheets: string[][] = [];
+      Object.assign(window, { sheets });
+      window.print = () => {
+        sheets.push(["the page itself"]);
+      };
+      const { get } = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "contentWindow") as PropertyDescriptor;
+      Object.defineProperty(HTMLIFrameElement.prototype, "contentWindow", {
+        get() {
+          const inner: Window | null = get?.call(this);
+          if (inner) inner.print = () => void sheets.push([...inner.document.querySelectorAll("h1, p, tr")].map((node) => [...node.querySelectorAll("td")].map((cell) => cell.textContent).join(" = ") || (node.textContent ?? "")));
+          return inner;
+        },
+      });
+    });
+    const sheets = (site: Page) => site.evaluate(() => (window as unknown as { sheets: string[][] }).sheets);
+    const exported = async () => {
+      const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download HTML" }).click()]);
+      return textOf(download);
+    };
+
+    await page.getByRole("tab", { name: "Visitors" }).click();
+    await panel(page).getByText("By mail", { exact: true }).click();
+    await panel(page).getByLabel("Your mail address").fill("hello@bounce.example");
+    const { site, problems } = await elsewhere(context, await exported());
+    await site.getByRole("button", { name: "Copy estimate" }).click();
+    await expect(site.getByRole("button", { name: "Copied" })).toBeVisible();
+    expect(await site.evaluate(() => navigator.clipboard.readText())).toBe(estimate.join("\n"));
+    const request = site.getByRole("link", { name: "Request a quote" });
+    const mail = async () => {
+      await request.dispatchEvent("pointerdown");
+      return new URL((await request.getAttribute("href")) ?? "");
+    };
+    const first = await mail();
+    expect([first.protocol, first.pathname, first.searchParams.get("subject"), first.searchParams.get("body")]).toEqual(["mailto:", "hello@bounce.example", "Price your party", estimate.join("\r\n")]);
+    await site.getByRole("switch", { name: "On a weekend" }).click();
+    expect((await mail()).searchParams.get("body")).toContain("Estimated total: £284.40");
+    await site.getByRole("button", { name: "Print estimate" }).click();
+    expect(await sheets(site)).toEqual([["the page itself"]]);
+    expect(problems).toEqual([]);
+
+    // On paper every look is black on white, also when the device is dark, and nothing is left that can be pressed.
+    const date = await site.evaluate(() => new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(new Date()));
+    await page.getByRole("tab", { name: "Look" }).click();
+    for (const look of ["Like the page", "Classic", "Counter", "Night", "Poster", "Sketch"]) {
+      await panel(page).getByText(look, { exact: true }).click();
+      const { site: paper } = await elsewhere(context, await exported());
+      await paper.emulateMedia({ media: "print", colorScheme: "dark" });
+      await paper.evaluate(() => dispatchEvent(new Event("beforeprint")));
+      await expect(paper.locator(".dated"), look).toHaveText(date);
+      await expect(paper.locator(".total-sum"), look).toHaveText("£341.28");
+      for (const gone of [".questions", ".ask", ".actions"]) await expect(paper.locator(gone), look).toBeHidden();
+      const looks = await paper.locator(".title, .line-name, .total-sum, .bill, .total").evaluateAll((nodes) => nodes.map((node) => `${getComputedStyle(node).color} on ${getComputedStyle(node).backgroundColor}`));
+      expect([...new Set(looks)], look).toEqual(["rgb(0, 0, 0) on rgba(0, 0, 0, 0)"]);
+      expect(await faults(paper, `${look} on paper`)).toEqual([]);
+      if (look === "Night" || look === "Poster") await picture(paper, `app-export-paper-${look.toLowerCase()}`);
+      await paper.close();
+    }
+
+    // Inside another page only the estimate is printed, not the page.
+    await page.getByRole("button", { name: "Embed", exact: true }).click();
+    const code = page.getByRole("dialog", { name: "Put it on your website" }).getByLabel("Embed code");
+    const around = await elsewhere(context, `<!doctype html><title>Parties</title><h1>Parties</h1>${await code.inputValue()}`);
+    await around.site.getByRole("button", { name: "Print estimate" }).click();
+    expect(await sheets(around.site)).toEqual([
+      ["Price your party", date, "CastleDragon slide = £140.00", "Hours5 hours = £30.00", "Children18 children = ", "Popcorn machine = £44.40", "On a weekendYes = ", "Helpers = £70.00", "Weekend surcharge = £56.88", "Estimated total = £341.28", "Delivery and setting up are included within 20 miles."],
+    ]);
+    expect(around.problems).toEqual([]);
+
+    // The editor itself prints the calculator, not its tools.
+    await page.keyboard.press("Escape");
+    await page.emulateMedia({ media: "print" });
+    for (const gone of [".machine", ".rail", ".workspace-top", ".add-row", ".top"]) await expect(page.locator(gone), gone).toBeHidden();
+    await expect(page.locator(".sheet .total-sum")).toBeVisible();
+    await picture(page, "app-editor-paper");
+  });
+
   test("sends a request with the itemised estimate and compares two of them", async ({ page, context }) => {
     let sent = new URLSearchParams();
     await context.route("https://forms.example/**", (route) => {

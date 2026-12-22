@@ -45,6 +45,7 @@ export const snippet = (config: Config): string => `<!-- ${config.title.replace(
 
 /** What lies around a calculator that brings a surface of its own. */
 const mats: Record<Style, string> = { page: "", classic: "#eceaf1", counter: "#cdc5ea", night: "#090d12", poster: "#e8e4ea", sketch: "#e3e9f1" };
+const paper = "@media print{html{color-scheme:light}body{padding:0;background:none}}";
 const dress = (style: Style, sealed: boolean): string => {
   // Without colours of its own, a page follows the device, and a frame stays white: it cannot see what is around it.
   if (style === "page") return sealed ? "html{color-scheme:light}body{margin:0;background:#fff}" : "html{color-scheme:light dark}body{margin:0}";
@@ -58,7 +59,7 @@ export const page = (config: Config, sealed = false): string => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(config.title)}</title>
-<style>${dress(config.style, sealed)}body{font:16px/1.5 system-ui,sans-serif}</style>
+<style>${dress(config.style, sealed)}body{font:16px/1.5 system-ui,sans-serif}${paper}</style>
 </head>
 <body>
 <div data-calccanvas="${nameOf(config)}"></div>

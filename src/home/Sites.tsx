@@ -44,9 +44,9 @@ function Scenery({ id }: { id: (typeof shops)[number]["id"] }) {
       </svg>
     );
   return (
-    <svg viewBox="0 0 420 150" aria-hidden="true" className="scenery">
+    <svg viewBox="0 -14 420 164" aria-hidden="true" className="scenery">
       <circle cx="352" cy="52" r="34" fill="#ff6f3c" />
-      <path d="M352 4v-4M352 104v12M304 52h-12M400 52h12M318 18l-8-8M386 18l8-8M318 86l-8 8M386 86l8 8" stroke="#ff6f3c" strokeWidth="7" strokeLinecap="round" />
+      <path d="M352 4v-12M352 100v12M304 52h-12M400 52h12M318 18l-8-8M386 18l8-8M318 86l-8 8M386 86l8 8" stroke="#ff6f3c" strokeWidth="7" strokeLinecap="round" />
       <path d="M36 96c-22 0-24-30-4-33 2-24 38-28 46-8 20-10 40 8 32 24 16 2 14 17 2 17z" fill="#fff" />
       <path d="M176 66c-14 0-16-20-3-22 2-16 25-18 30-5 13-6 26 5 21 16 10 1 9 11 1 11z" fill="#fff" />
       <path d="M0 150c40-34 90-34 140-12 60 26 100-26 170-16 50 6 80 16 110 10v18z" fill="#2fb573" />
