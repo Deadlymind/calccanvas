@@ -1,0 +1,542 @@
+/* The till. Paper comes out of the slot, up beside the headline. */
+.till {
+  --slot: 400px;
+  --pad: 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--slot);
+  column-gap: 40px;
+  position: relative;
+}
+.till-intro {
+  grid-area: 1 / 1;
+  align-self: center;
+  padding-block: 40px 56px;
+}
+.till-intro h1 {
+  font-size: clamp(2.875rem, 6.3vw, 5.75rem);
+  font-weight: 680;
+  letter-spacing: -0.055em;
+  line-height: 0.96;
+}
+.till-intro p {
+  max-width: 31em;
+  margin-block-start: 26px;
+  font-size: clamp(1.0625rem, 1.5vw, 1.3125rem);
+  line-height: 1.5;
+}
+
+/* Paper: square, torn off at the top */
+.paper {
+  grid-area: 1 / 2;
+  align-self: end;
+  min-height: 408px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* Nothing of it shows below the slot. */
+  clip-path: inset(-300px -60px 0);
+  filter: drop-shadow(0 1px 1px rgb(19 14 43 / 0.24)) drop-shadow(0 8px 18px rgb(19 14 43 / 0.12));
+}
+.paper-sheet {
+  --tooth: 9px;
+  width: calc(100% - 56px);
+  padding: 30px 26px 14px;
+  background:
+    linear-gradient(to top, rgb(33 27 63 / 0.22), transparent 26px),
+    var(--paper);
+  color: var(--paper-ink);
+  line-height: 1.3;
+  mask:
+    linear-gradient(#000 0 0) 0 var(--tooth) / 100% 100% no-repeat,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) calc(var(--tooth) + 0.5px) repeat-x;
+  animation: feed 1.15s steps(26) both;
+}
+@keyframes feed {
+  from {
+    translate: 0 100%;
+  }
+}
+.paper-shop {
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.paper-note {
+  font-size: 0.875rem;
+  color: var(--paper-quiet);
+  padding-block-end: 14px;
+}
+.paper-line {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.2s steps(6);
+}
+.paper-line > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: baseline;
+  overflow: hidden;
+  min-height: 0;
+  font-weight: var(--heavy);
+}
+.paper-line > div > * {
+  padding-block: 6px;
+}
+.paper-line > div::before {
+  content: "";
+  grid-column: 1 / -1;
+  height: 1px;
+  margin-block-end: -1px;
+  background: var(--paper-line);
+}
+.paper-line[data-off] {
+  grid-template-rows: 0fr;
+}
+.paper-line dd {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  animation: print 0.2s steps(5) both;
+}
+@keyframes print {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* The enamel body */
+.till-body {
+  grid-column: 1 / -1;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr) calc(var(--slot) - var(--pad));
+  gap: 22px 40px;
+  padding: 30px var(--pad) 36px;
+  border-radius: 38px 38px 26px 26px;
+  background: var(--body);
+  color: var(--on-body);
+  box-shadow:
+    inset 0 2px 0 var(--body-high),
+    inset 0 -10px 0 var(--body-low);
+}
+.dark .till-body {
+  background: #221c42;
+}
+.till-slot {
+  position: absolute;
+  inset-block-start: -7px;
+  inset-inline-end: 0;
+  width: var(--slot);
+  height: 18px;
+  display: grid;
+  justify-items: center;
+}
+.till-slot::before {
+  content: "";
+  width: calc(100% - 28px);
+  height: 14px;
+  border-radius: 8px;
+  background: var(--groove);
+  box-shadow: 0 2px 0 var(--body-high);
+}
+/* The paper stands in front of the back half of the slot. */
+.paper {
+  z-index: 1;
+}
+.till-side {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+.till-side .display {
+  min-height: 132px;
+}
+.till-small {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.till :is(legend, .till-head > label) {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.till-help {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--on-body-quiet);
+}
+
+/* Keys that stay down when they are chosen, lit from inside */
+.till-body .key:is([aria-checked="true"], :has(:checked)) {
+  --key: var(--display);
+  --key-ink: var(--display-ink);
+  --key-edge: var(--display-shade);
+  translate: 0 calc(var(--thick) - 1px);
+  box-shadow: 0 1px 0 var(--key-edge);
+}
+.dark .till-body .key:not([data-tone], [aria-checked="true"], :has(:checked)) {
+  box-shadow:
+    0 var(--thick) 0 var(--key-edge),
+    inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+.lamp {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.75;
+}
+.key:is([aria-checked="true"], :has(:checked)) .lamp {
+  opacity: 1;
+  background: currentColor;
+  box-shadow: inset 0 0 0 2px var(--key);
+}
+
+.till-castles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.till-castles legend {
+  margin-block-end: 12px;
+}
+.castle-key {
+  --thick: 6px;
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 0;
+  padding: 12px 10px 12px;
+  border-radius: 20px;
+}
+.castle-key img {
+  width: 100%;
+  max-width: 150px;
+  height: auto;
+  margin: 0 auto 8px;
+}
+.castle-key:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.castle-name {
+  font-size: 0.9375rem;
+  align-self: end;
+}
+.castle-price {
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+.castle-key .lamp {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+}
+
+.till-control {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.till-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.till-number .amount-box {
+  width: 76px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--display);
+  color: var(--display-ink);
+  box-shadow: inset 0 3px 0 var(--display-shade);
+}
+.till-number input {
+  font-size: 1.375rem;
+  font-weight: 600;
+  text-align: center;
+}
+.till-number .field-wrong {
+  position: absolute;
+  z-index: 2;
+  max-width: 220px;
+  margin-block-start: 54px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+/* The fader */
+.fader {
+  --cap: 34px;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin: 6px 0 0;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.fader:active {
+  cursor: grabbing;
+}
+.fader::-webkit-slider-runnable-track {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(to right, var(--display) calc(var(--cap) / 2 + var(--part) * (100% - var(--cap))), var(--groove) 0);
+  box-shadow: 0 2px 0 var(--body-high);
+}
+.fader::-moz-range-track {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(to right, var(--display) calc(var(--cap) / 2 + var(--part) * (100% - var(--cap))), var(--groove) 0);
+  box-shadow: 0 2px 0 var(--body-high);
+}
+.fader::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--cap);
+  height: 46px;
+  margin-block-start: -17px;
+  border: 0;
+  border-radius: 11px;
+  background:
+    linear-gradient(var(--key-ink) 0 0) center / 3px 20px no-repeat,
+    var(--key);
+  box-shadow: 0 4px 0 var(--key-edge);
+}
+.fader::-moz-range-thumb {
+  width: var(--cap);
+  height: 42px;
+  border: 0;
+  border-radius: 11px;
+  background:
+    linear-gradient(var(--key-ink) 0 0) center / 3px 20px no-repeat,
+    var(--key);
+  box-shadow: 0 4px 0 var(--key-edge);
+}
+.fader:focus-visible {
+  outline-offset: 0;
+  border-radius: 12px;
+}
+.fader-marks {
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 7px;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: var(--on-body-quiet);
+  font-variant-numeric: tabular-nums;
+}
+.fader-marks span {
+  width: 20px;
+  text-align: center;
+}
+.fader-marks [data-lit] {
+  color: var(--display);
+  font-weight: 550;
+}
+.till-control .till-help {
+  margin-block-start: 10px;
+}
+
+.till-steps {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 12px;
+}
+.till-steps legend {
+  float: inline-start;
+  grid-column: 1;
+}
+.round-key {
+  width: 56px;
+  min-height: 52px;
+  padding: 0;
+}
+.till-extras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+.extra-key {
+  min-height: 56px;
+  padding-inline: 12px;
+  font-size: 0.9375rem;
+  hyphens: auto;
+}
+
+/* The drawer with the price list */
+.drawer {
+  grid-column: 1 / -1;
+  margin-inline: 26px;
+  padding: 22px 26px 26px;
+  border-radius: 0 0 22px 22px;
+  background: var(--body-low);
+  color: var(--on-body);
+  box-shadow:
+    inset 0 14px 0 -4px var(--groove),
+    0 8px 0 var(--groove);
+}
+.drawer legend {
+  float: inline-start;
+  width: 100%;
+  padding-block: 8px 16px;
+}
+.drawer-boxes {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.drawer .amount {
+  grid-template-rows: 1fr auto;
+  padding-inline: 14px;
+  border-inline-start: 3px solid var(--body);
+}
+.drawer .amount:first-child {
+  padding-inline-start: 0;
+  border: 0;
+}
+.drawer .amount:last-child {
+  padding-inline-end: 0;
+}
+.drawer .field-name {
+  align-self: end;
+  font-weight: 400;
+}
+.drawer .amount-box {
+  border: 0;
+}
+.drawer .field-wrong {
+  color: #ffb4a8;
+}
+
+@media (max-width: 1240px) {
+  .till {
+    --slot: 360px;
+    --pad: 26px;
+    column-gap: 28px;
+  }
+  .till-body {
+    gap: 22px 28px;
+  }
+  .drawer-boxes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+  .drawer .amount:nth-child(4n + 1) {
+    padding-inline-start: 0;
+    border: 0;
+  }
+}
+@media (max-width: 1080px) {
+  .till-body {
+    grid-template-columns: minmax(0, 1fr) calc(var(--slot) - var(--pad));
+  }
+  .till-side {
+    grid-column: 2;
+    grid-row: 1 / 5;
+  }
+}
+@media (max-width: 760px) {
+  .till {
+    display: block;
+    --pad: 18px;
+  }
+  .till-intro {
+    padding-block: 20px 32px;
+  }
+  .till-intro p {
+    margin-block-start: 18px;
+  }
+  .paper {
+    min-height: 0;
+  }
+  .paper-sheet {
+    width: calc(100% - 48px);
+    padding-inline: 20px;
+  }
+  .till-slot {
+    width: 100%;
+  }
+  .till-body {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    margin-inline: calc(8px - var(--side));
+    padding-block-start: 22px;
+    border-radius: 28px 28px 20px 20px;
+  }
+  .till-side {
+    display: contents;
+  }
+  /* The total stays in view while the keys are pressed. */
+  .till-side .display {
+    position: sticky;
+    inset-block-start: 8px;
+    z-index: 3;
+    min-height: 96px;
+    order: -1;
+    box-shadow:
+      inset 0 5px 0 var(--display-shade),
+      inset 0 0 0 2px var(--display-shade),
+      0 0 0 6px var(--body);
+  }
+  .till-side > .key,
+  .till-small {
+    order: 1;
+  }
+  .till-small {
+    margin-block-start: -10px;
+  }
+  .till-castles,
+  .till-extras {
+    gap: 10px;
+  }
+  .castle-key {
+    padding-inline: 6px;
+  }
+  .castle-key .lamp {
+    display: none;
+  }
+  .castle-key :is(.castle-name, .castle-price) {
+    font-size: 0.875rem;
+  }
+  .till-extras {
+    grid-template-columns: 1fr;
+  }
+  .extra-key {
+    justify-content: flex-start;
+    padding-inline: 18px;
+    font-size: 1.0625rem;
+  }
+  .drawer {
+    margin-inline: calc(20px - var(--side));
+    padding-inline: 18px;
+  }
+  .drawer-boxes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .drawer .amount:nth-child(n) {
+    padding-inline: 14px;
+    border-inline-start: 3px solid var(--body);
+  }
+  .drawer .amount:nth-child(2n + 1) {
+    padding-inline-start: 0;
+    border: 0;
+  }
+  .drawer .amount:nth-child(2n) {
+    padding-inline-end: 0;
+  }
+}

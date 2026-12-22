@@ -1,0 +1,82 @@
+/* Pages to read */
+.article {
+  padding-block: clamp(24px, 5vw, 64px) clamp(64px, 9vw, 120px);
+}
+.article h1 {
+  font-size: clamp(2.75rem, 6.6vw, 6rem);
+  font-weight: 680;
+  letter-spacing: -0.055em;
+}
+.article-lead {
+  max-width: 34em;
+  margin-block-start: 24px;
+  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+  line-height: 1.5;
+}
+.questions-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 44px clamp(32px, 6vw, 96px);
+  margin-block-start: clamp(40px, 6vw, 80px);
+}
+.questions-list > div {
+  border-block-start: 2px solid var(--ink);
+  padding-block-start: 16px;
+}
+.questions-list h2 {
+  font-size: 1.375rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.questions-list p {
+  margin-block-start: 10px;
+  max-width: 36em;
+}
+.keeping {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 40px clamp(32px, 7vw, 112px);
+  margin-block-start: clamp(40px, 6vw, 80px);
+}
+.keeping section {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  border-block-start: 2px solid var(--ink);
+  padding-block-start: 18px;
+}
+.keeping h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.keeping p + p {
+  margin-block-start: 12px;
+}
+.keeping .key {
+  margin-block-start: 20px;
+}
+.lost {
+  display: grid;
+  justify-items: start;
+  gap: 28px;
+}
+.lost .display {
+  width: min(100%, 460px);
+  min-height: 150px;
+}
+.lost-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+@media (max-width: 760px) {
+  .questions-list,
+  .keeping {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .keeping section {
+    gap: 14px;
+  }
+}

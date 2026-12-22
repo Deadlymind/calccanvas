@@ -1,0 +1,110 @@
+/* The arithmetic, laid open on the enamel */
+.rules {
+  padding-block: clamp(72px, 9vw, 128px);
+  background: var(--body);
+  color: var(--on-body);
+}
+.rules h2 {
+  max-width: 14em;
+}
+.rules-lead {
+  max-width: 36em;
+  margin-block-start: 22px;
+  font-size: 1.125rem;
+  color: var(--on-body-quiet);
+}
+.rules-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin-block-start: 52px;
+  border-block-end: 2px solid var(--body-high);
+}
+.rules-tab {
+  min-height: 48px;
+  margin-block-end: -2px;
+  padding: 8px 0 12px;
+  border-block-end: 4px solid transparent;
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--on-body-quiet);
+}
+.rules-tab:hover {
+  color: var(--on-body);
+}
+.rules-tab[aria-selected="true"] {
+  border-color: var(--display);
+  color: var(--on-body);
+}
+.rules-says {
+  margin-block-start: 32px;
+  font-size: 1.125rem;
+}
+.rules-back {
+  min-height: 32px;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.rules-view {
+  --smallest: 1.125rem;
+  --largest: 4.5rem;
+  display: grid;
+  align-content: center;
+  min-height: 330px;
+  padding-block: 20px;
+}
+.rules-stop {
+  font-size: 1.5rem;
+  color: var(--on-body-quiet);
+}
+.rules-controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px 56px;
+  align-items: start;
+  padding-block-start: 28px;
+  border-block-start: 2px solid var(--body-high);
+}
+.rules-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
+.rule-steps {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.rule-steps legend {
+  float: inline-start;
+  margin-inline-end: 6px;
+  font-weight: 550;
+}
+.rule-steps output {
+  min-width: 2ch;
+  font-size: 1.75rem;
+  font-weight: 650;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rule-switch[aria-checked="true"] {
+  --key: var(--display);
+  --key-ink: var(--display-ink);
+  --key-edge: var(--display-shade);
+}
+.rules .field-wrong {
+  color: #ffb4a8;
+  font-size: 1rem;
+}
+.rules .formula-box {
+  font-size: 1.125rem;
+}
+@media (max-width: 860px) {
+  .rules-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rules-view {
+    min-height: 220px;
+  }
+}

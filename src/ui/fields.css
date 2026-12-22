@@ -1,0 +1,59 @@
+/* Fields of the editor and of the price drawer */
+.field-name {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.field-hint,
+.field-wrong {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.field-wrong {
+  color: var(--bad);
+  font-weight: 500;
+}
+.amount {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+.amount-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.amount-box > span {
+  color: var(--muted);
+  flex: none;
+}
+.amount-box input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+[dir="rtl"] .amount-box input {
+  text-align: right;
+}
+.amount-box:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.amount[data-wrong] .amount-box {
+  border-color: var(--bad);
+  box-shadow: inset 0 0 0 1px var(--bad);
+}
