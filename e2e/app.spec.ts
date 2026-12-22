@@ -1,6 +1,7 @@
 // The journeys of this app: the till on the home page, writing a calculator,
 // and what comes out of it. Every total is worked out by hand here.
 import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import { type BrowserContext, type Download, expect, type Page, test } from "@playwright/test";
 import { overflow, report, settle, shoot, sizes, watch } from "./site";
 
@@ -731,5 +732,66 @@ for (const [name, tab] of [
     if (name === "money") await picture(page, "app-dark-question");
     await page.getByRole("tab", { name: tab }).click();
     await picture(page, `app-dark-${name}`);
+  });
+}
+
+// Every page is checked as it opens. This goes through what comes up while working, and through every look on every ground.
+for (const theme of ["light", "dark"] as const) {
+  test(`can be read in every state in ${theme}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    const found = new Set<string>();
+    const check = async (state: string, within = "body") => {
+      const { violations } = await new AxeBuilder({ page }).include(within).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+      for (const { id, impact, nodes } of violations) {
+        if (impact !== "serious" && impact !== "critical") continue;
+        for (const { target, any } of nodes.slice(0, 5)) found.add(`${state}: ${id} ${target.flat().join(" ")} ${any[0]?.message ?? ""}`);
+      }
+    };
+    const turnTo = (name: string) => page.getByRole("tab", { name, exact: true }).click();
+
+    await openEditor(page);
+    await names(page).nth(3).click();
+    await check("a question");
+    await panel(page).getByRole("textbox", { name: "Formula" }).fill("30 + rate * childs");
+    await check("a mistake");
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await names(page).nth(1).click();
+    await panel(page).getByText("Volume", { exact: true }).click();
+    await check("volume prices");
+    await turnTo("Money");
+    await panel(page).getByRole("button", { name: "Add a percentage" }).click();
+    await check("money");
+    await turnTo("Visitors");
+    await panel(page).getByText("With a form").click();
+    await panel(page).getByLabel("Address that receives the form").fill("https://forms.example/bounce");
+    const calculator = page.locator(".sheet");
+    await calculator.getByRole("button", { name: "Request a quote" }).click();
+    for (let kept = 0; kept < 2; kept += 1) await calculator.getByRole("button", { name: "Keep to compare" }).click();
+    await check("visitors");
+    await page.locator(".project-button").click();
+    await check("projects");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Embed", exact: true }).click();
+    await check("embed code");
+    await page.keyboard.press("Escape");
+    await turnTo("Look");
+    for (const look of ["Like the page", "Classic", "Counter", "Night", "Poster", "Sketch"]) {
+      await panel(page).getByText(look, { exact: true }).click();
+      for (const ground of ["White", "Dark", "Yellow"]) {
+        await panel(page).getByText(ground, { exact: true }).click();
+        await check(`${look} on ${ground.toLowerCase()}`, ".sheet");
+      }
+    }
+
+    await page.goto("/");
+    await settle(page);
+    for (const shop of ["After Dark Inflatables", "Wobbly Towers"]) {
+      await page.getByRole("tab", { name: shop }).click();
+      await check(shop);
+    }
+    await page.getByRole("textbox", { name: "Write it your way" }).fill("rate * roundup(childen / 12)");
+    await check("a mistake on the home page");
+    expect([...found]).toEqual([]);
   });
 }
