@@ -191,7 +191,7 @@ export default function CalcCanvas() {
         <div>
           <h1>Build a price calculator</h1>
           <p className="muted">
-            Adjust your rates, test the quote and take the widget with you.
+            Adjust your rates, check the estimate and download the widget.
           </p>
         </div>
         <button
@@ -599,7 +599,7 @@ export default function CalcCanvas() {
                   onChange={(discount) => change({ discount })}
                 />
                 <NumberBox
-                  label="From subtotal"
+                  label="Discount threshold"
                   value={config.threshold}
                   onChange={(threshold) => change({ threshold })}
                 />
@@ -617,11 +617,11 @@ export default function CalcCanvas() {
                 />
               </div>
               <p className="muted">
-                The subtotal includes the base fee and all selected items. At or
-                above the threshold, the discount applies to the entire
-                subtotal. Tax applies after the discount. The deposit splits the
-                final total into an upfront payment and a balance. Set any rate to zero
-                to turn it off.
+                The subtotal includes the base fee and all selected items. Once
+                it reaches the threshold, the discount applies to the full
+                subtotal. Tax is calculated after the discount. The deposit
+                percentage determines how much is due up front and how much
+                remains. Set a percentage to zero to turn it off.
               </p>
             </div>
           ) : (

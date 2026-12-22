@@ -111,7 +111,7 @@ export const templates: Record<string, Config> = {
     footer: "Includes a planning call and an online gallery.",
   },
   Website: {
-    title: "Website estimator",
+    title: "Website cost estimate",
     intro: "Custom development for your business.",
     currency: "EUR",
     color: "#4d55c3",
@@ -125,10 +125,10 @@ export const templates: Record<string, Config> = {
       make("E-commerce", "toggle", 1300, 0),
       make("Training hours", "slider", 45, 2, 10),
     ],
-    footer: "Estimated one-time project total. Hosting is separate.",
+    footer: "This estimate covers the cost of building the website. Hosting is billed separately.",
   },
   Event: {
-    title: "Dinner at the terrace",
+    title: "Dinner on the terrace",
     intro: "A seasonal menu for your guests.",
     currency: "GBP",
     color: "#236856",
