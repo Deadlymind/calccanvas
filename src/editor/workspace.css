@@ -231,12 +231,23 @@
   }
 }
 
+/* See Waits.tsx. */
+html[data-waits] .workspace[inert] :is(.workspace-top, .sheet, .rail, .machine) > * {
+  visibility: hidden;
+}
+
 /* Short messages lie on the counter, not on the keys of the till. */
 @media (min-width: 901px) {
-  body:has(.workspace) .k-toasts {
-    bottom: 200px;
+  html:has(.workspace) {
+    --k-toast-bottom: 200px;
+  }
+  body:has(.workspace) .k-toasts:not([popover]) {
     inset-inline-end: 412px;
   }
+}
+/* In front of a window there is no till to keep clear of. */
+.k-toasts[popover] {
+  --k-toast-bottom: 16px;
 }
 
 /* On a phone the page scrolls, and the till is a dock at the bottom that opens upwards. */
@@ -253,6 +264,8 @@
   }
   .stage {
     overflow: visible;
+    /* The footer waits below the screen, also before the calculator is drawn. */
+    min-height: 100vh;
     padding: 0;
     container-type: normal;
   }
@@ -271,13 +284,11 @@
   }
   html:has(.workspace) {
     scroll-padding-block-end: 160px;
+    /* Short messages stand above the dock, not on its keys. */
+    --k-toast-bottom: 156px;
   }
   body:has(.workspace) .bottom {
     padding-block-end: 180px;
-  }
-  /* Short messages stand above the dock, not on its keys. */
-  body:has(.workspace) .k-toasts {
-    bottom: 156px;
   }
 }
 @media print {
@@ -293,6 +304,7 @@
   }
   .stage {
     overflow: visible;
+    min-height: 0;
     container-type: normal;
   }
   .sheet[data-look] {

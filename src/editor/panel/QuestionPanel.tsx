@@ -70,10 +70,13 @@ function Limits({ question, edit }: { question: Question; edit: (part: Partial<A
   const { min, max, step } = question;
   const tidy = (value: number) => Number(value.toFixed(6));
   const room = Math.min(step, max - min);
+  // From 2–10 to 20–50, whichever end is written first: what stands in the way makes room, but only once the number is complete.
+  const begin = (value: number) => edit(value < max ? { min: value, step: Math.min(step, tidy(max - value)) } : { min: value, max: tidy(value + room) }, "min");
+  const end = (value: number) => edit(value > min ? { max: value, step: Math.min(step, tidy(value - min)) } : { max: value, min: tidy(value - room) }, "max");
   return (
     <div className="boxes">
-      <AmountField label={t("Minimum")} value={min} min={-1_000_000} max={tidy(max - room)} step={step} onChange={(value) => edit({ min: value }, "min")} />
-      <AmountField label={t("Maximum")} value={max} min={tidy(min + room)} max={1_000_000} step={step} onChange={(value) => edit({ max: value }, "max")} />
+      <AmountField label={t("Minimum")} value={min} min={-1_000_000} max={tidy(1_000_000 - room)} step={step} late={(value) => value > tidy(max - room)} onChange={begin} />
+      <AmountField label={t("Maximum")} value={max} min={tidy(room - 1_000_000)} max={1_000_000} step={step} late={(value) => value < tidy(min + room)} onChange={end} />
       <AmountField label={t("Step")} value={step} min={0.001} max={Math.max(0.001, tidy(max - min))} onChange={(value) => edit({ step: value }, "step")} />
       <AmountField label={t("Starting value")} value={Number(question.start)} min={min} max={max} step={step} onChange={(start) => edit({ start }, "start")} />
       <TextField className="wide-box" label={t("Unit")} value={question.unit} placeholder={t("hours, people, km")} onChange={(unit) => edit({ unit }, "unit")} />

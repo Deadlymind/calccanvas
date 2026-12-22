@@ -1,7 +1,7 @@
 "use client";
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { clearShelf, readShelf } from "@/editor/shelf-store";
+import { clearShelf, hearShelf, readShelf } from "@/editor/shelf-store";
 import { plural, t } from "@/i18n";
 import { toast } from "@/kit";
 import { useLocale } from "@/use-locale";
@@ -12,7 +12,9 @@ export function ClearWork() {
   const [count, setCount] = useState<number | null>(null);
   const [sure, setSure] = useState(false);
   useEffect(() => {
-    void readShelf().then((list) => setCount(list.length));
+    const look = () => setCount(readShelf().length);
+    look();
+    return hearShelf(look);
   }, []);
   const clear = async () => {
     const gone = await clearShelf();

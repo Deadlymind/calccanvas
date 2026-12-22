@@ -46,7 +46,8 @@ const onCounter = (target: EventTarget): boolean => target instanceof Element &&
 export function Workspace({ open, onOpen, opening }: Props) {
   const language = useLocale();
   const small = useSmall();
-  const history = useHistory<Work>(() => opened(open.draft));
+  // Steps share what they have in common, so many of them take little room.
+  const history = useHistory<Work>(() => opened(open.draft), 1000);
   // A drag shows its result all the time and becomes one step when it ends.
   const [held, setHeld] = useState<Work | null>(null);
   const holding = useRef<Work | null>(null);
@@ -76,19 +77,18 @@ export function Workspace({ open, onOpen, opening }: Props) {
   const changed = history.canUndo || history.canRedo;
   /** Opens a project from the shelf, or the example when it is no longer there. */
   const take = (id: string | undefined, stored: Stored | undefined) => onOpen(id !== undefined && stored ? { id, ...stored, keep: true } : { id: newId(), draft: fromTemplate("castle"), keep: false });
-  const { saved, refused, finish } = useKept({ ...open, draft, changed, onOther: (stored) => take(open.id, stored) });
-  /** Opens another project. What has just been written into this one is kept first. */
-  const leave = (next: Open) => {
-    finish();
-    onOpen(next);
-  };
-  const start = (id: TemplateId) => leave({ id: newId(), draft: fromTemplate(id), keep: false });
+  const { saved, refused, forget } = useKept({ ...open, draft, changed, onSwap: (other) => history.reset(opened(other)), onOther: (stored) => take(open.id, stored) });
+  const start = (id: TemplateId) => onOpen({ id: newId(), draft: fromTemplate(id), keep: false });
   const reopen = async (id: string) => {
     const stored = await readProject(id).catch(() => undefined);
-    if (stored) leave({ id, ...stored, keep: true });
+    if (stored) take(id, stored);
     else toast.error(t("This project could not be read."));
   };
-  const abandon = async (next: string | undefined) => take(next, next === undefined ? undefined : await readProject(next).catch(() => undefined));
+  /** The open project is being deleted. */
+  const abandon = async (next: string | undefined) => {
+    await forget();
+    take(next, next === undefined ? undefined : await readProject(next).catch(() => undefined));
+  };
 
   const change = history.set;
   const hold = (to: ((now: Work) => Work) | null) => {
@@ -162,7 +162,7 @@ export function Workspace({ open, onOpen, opening }: Props) {
     try {
       if (file.size > limits.file) throw new Error(t("It is larger than any project can be."));
       const next = openProject(await file.text());
-      leave({ id: newId(), draft: next, keep: true });
+      onOpen({ id: newId(), draft: next, keep: true });
       toast.success(t("Opened {name}", { name: file.name }));
     } catch (error) {
       toast.error(t("{name} could not be opened.", { name: file.name }), { description: error instanceof Error ? error.message : undefined });
@@ -218,7 +218,7 @@ export function Workspace({ open, onOpen, opening }: Props) {
             title={title}
             draft={draft}
             onOpen={(id) => void reopen(id)}
-            onDuplicate={(source, titles) => leave({ id: newId(), draft: { ...source, title: nextTitle(readText(source.title), titles) }, keep: true })}
+            onDuplicate={(source, titles) => onOpen({ id: newId(), draft: { ...source, title: nextTitle(readText(source.title), titles) }, keep: true })}
             onLeave={abandon}
             onTemplate={start}
             onPick={intake.pick}

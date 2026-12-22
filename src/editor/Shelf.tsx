@@ -1,13 +1,13 @@
 "use client";
 import { ChevronDown, Copy, FilePlus, FolderOpen, Save, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Draft } from "@/engine/project";
 import { type TemplateId, templateIds, templates } from "@/engine/templates";
 import { plural, t } from "@/i18n";
 import { toast } from "@/kit";
 import { closePopup, hangFrom, Popup } from "@/ui/Popup";
 import { useLocale } from "@/use-locale";
-import { type Entry, keepProject, readProject, readShelf, takeOffShelf } from "./shelf-store";
+import { type Entry, hearShelf, keepProject, readProject, readShelf, takeOffShelf } from "./shelf-store";
 import "./shelf.css";
 
 type Props = {
@@ -27,7 +27,8 @@ type Props = {
 /** The projects in this browser, new ones from a template, and files. */
 export function Shelf({ id, title, draft, onOpen, onDuplicate, onLeave, onTemplate, onPick, onSave }: Props) {
   const language = useLocale();
-  const [list, setList] = useState<Entry[] | null>(null);
+  const [list, setList] = useState<Entry[]>([]);
+  useEffect(() => hearShelf(() => setList(readShelf())), []);
   const close = () => closePopup("shelf");
   const day = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
   const read = async (entry: Entry) => (entry.id === id ? draft : (await readProject(entry.id).catch(() => undefined))?.draft);
@@ -40,14 +41,14 @@ export function Shelf({ id, title, draft, onOpen, onDuplicate, onLeave, onTempla
     close();
     onDuplicate(
       source,
-      (list ?? []).map((one) => one.title),
+      list.map((one) => one.title),
     );
   };
   const remove = async (entry: Entry) => {
     const kept = await read(entry);
     if (entry.id === id) {
       close();
-      await onLeave(list?.find((one) => one.id !== id)?.id);
+      await onLeave(list.find((one) => one.id !== id)?.id);
     }
     setList(await takeOffShelf(entry.id));
     toast.success(t("Deleted “{name}”", { name: entry.title || t("Untitled") }), {
@@ -71,7 +72,7 @@ export function Shelf({ id, title, draft, onOpen, onDuplicate, onLeave, onTempla
         </span>
         <ChevronDown size={18} aria-hidden="true" />
       </button>
-      <Popup id="shelf" label={t("Projects")} className="shelf" onOpen={() => void readShelf().then(setList)}>
+      <Popup id="shelf" label={t("Projects")} className="shelf" onOpen={() => setList(readShelf())}>
         <div className="shelf-files">
           <button
             type="button"
@@ -99,9 +100,8 @@ export function Shelf({ id, title, draft, onOpen, onDuplicate, onLeave, onTempla
           </button>
         </div>
         <h2>{t("In this browser")}</h2>
-        {list === null ? <p className="shelf-empty">{t("Looking for saved projects")}</p> : null}
-        {list?.length === 0 ? <p className="shelf-empty">{t("Nothing yet. A project is saved here as soon as you change something.")}</p> : null}
-        {list?.length ? (
+        {list.length === 0 ? <p className="shelf-empty">{t("Nothing yet. A project is saved here as soon as you change something.")}</p> : null}
+        {list.length ? (
           <ul className="shelf-list" aria-label={plural(list.length, "{count} project", "{count} projects")}>
             {list.map((entry) => {
               const name = entry.title || t("Untitled");

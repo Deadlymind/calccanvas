@@ -1,10 +1,10 @@
 "use client";
-// Keeps the open project in this browser: a moment after every change, also
-// when the page is closed at once, and in step with other tabs that show it.
+// Keeps the open project on the shelf of this browser, and in step with other
+// tabs that show it. The kit writes it down, also when the page is closed.
 import { useEffect, useRef } from "react";
-import { type Draft, readText } from "@/engine/project";
+import { checkDraft, type Draft, readText } from "@/engine/project";
 import { useDraft } from "@/kit";
-import { draftOf, draftVersion, hearTabs, jotDown, keepProject, putOnShelf, readProject, rememberLast, type Stored, tellTabs } from "./shelf-store";
+import { draftOf, draftVersion, hearShelf, putOnShelf, readProject, readShelf, rememberLast, type Stored } from "./shelf-store";
 
 type Project = {
   id: string;
@@ -15,80 +15,96 @@ type Project = {
   keep: boolean;
   /** Something has been changed here. */
   changed: boolean;
-  /** Another tab has written this project, or deleted it. Then there is nothing to hand over. */
+  /** Two tabs had different versions, and the visitor goes on with this one. */
+  onSwap: (draft: Draft) => void;
+  /** Another tab has written a newer version. Without one, it has deleted the project. */
   onOther: (stored: Stored | undefined) => void;
 };
 type Kept = {
   saved: boolean;
   /** This browser stores nothing. */
   refused: boolean;
-  /** Writes down what is not written yet, before another project takes the place of this one. */
-  finish: () => void;
+  /** Deletes the project and writes nothing more of it. */
+  forget: () => Promise<void>;
 };
 
-export function useKept({ id, draft, at, keep, changed, onOther }: Project): Kept {
+const same = (one: Draft, other: Draft): boolean => JSON.stringify(one) === JSON.stringify(other);
+
+export function useKept({ id, draft, at, keep, changed, onSwap, onOther }: Project): Kept {
   const title = readText(draft.title);
   // What was read is not written again until something changes: another tab may have a newer version by now.
   const writes = changed || (keep && at === undefined);
-  const { savedAt, refused } = useDraft(draftOf(id), writes ? draft : null, () => undefined, draftVersion);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the shelf notes the title a project has whenever it is saved
-  useEffect(() => {
-    if (!savedAt) return;
-    rememberLast(id);
-    void putOnShelf({ id, title, at: savedAt }).then(() => {
-      if (savedAt !== at) tellTabs(id);
-    });
-  }, [savedAt]);
+  const restore = (value: Draft) => {
+    let other: Draft;
+    try {
+      other = checkDraft(value);
+    } catch {
+      // What cannot be read stays where it is.
+      return;
+    }
+    if (same(other, now.current.draft)) return;
+    putOnShelf({ id, title: readText(other.title), at: Date.now() });
+    onSwap(other);
+  };
+  const { savedAt, pending, ready, refused, forget } = useDraft<Draft>(draftOf(id), writes ? draft : null, restore, draftVersion);
 
-  const latest = { draft, title, savedAt, writes: writes && !refused };
+  const latest = { draft, title, savedAt, writes: writes && ready && !refused };
   const now = useRef(latest);
-  const changedAt = useRef(0);
-  const here = useRef(true);
+  const hear = useRef(onOther);
   useEffect(() => {
     now.current = latest;
+    hear.current = onOther;
   });
+  const changedAt = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: notes the moment of every change
   useEffect(() => {
     if (changed) changedAt.current = Date.now();
   }, [draft, changed]);
+  const gone = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the shelf notes the title a project has whenever it is saved
   useEffect(() => {
-    here.current = true;
-    return () => {
-      here.current = false;
-    };
-  }, []);
+    if (!savedAt || gone.current) return;
+    rememberLast(id);
+    putOnShelf({ id, title, at: savedAt });
+  }, [savedAt]);
 
-  const unsaved = () => now.current.writes && changedAt.current >= (now.current.savedAt ?? 0);
-  const entry = () => ({ id, title: now.current.title, at: Date.now() });
   useEffect(() => {
+    let here = true;
+    const unsaved = () => !gone.current && now.current.writes && changedAt.current >= (now.current.savedAt ?? 0);
+    // The kit writes the project itself at these moments.
     const leave = () => {
-      if (unsaved()) jotDown(entry(), now.current.draft);
+      if (!unsaved()) return;
+      rememberLast(id);
+      putOnShelf({ id, title: now.current.title, at: Date.now() });
     };
-    const hide = () => {
-      if (document.visibilityState === "hidden") leave();
+    /** What is being written here goes first. The kit puts the version of the other tab aside then. */
+    const look = async () => {
+      const entry = readShelf().find((one) => one.id === id);
+      const { savedAt: mine } = now.current;
+      if (!mine || gone.current || unsaved() || (entry && entry.at <= mine)) return;
+      const stored = entry && (await readProject(id).catch(() => undefined));
+      if (!here || unsaved() || (entry && !stored) || (stored && same(stored.draft, now.current.draft))) return;
+      hear.current(stored);
     };
-    // What is being written here goes first. Otherwise the newest version counts, wherever it was written.
-    const look = async (which: string | null) => {
-      if ((which !== null && which !== id) || !now.current.savedAt || unsaved()) return;
-      const stored = await readProject(id);
-      if (!here.current || unsaved() || (stored && JSON.stringify(stored.draft) === JSON.stringify(now.current.draft))) return;
-      onOther(stored);
-    };
-    const silence = hearTabs((which) => void look(which).catch(() => undefined));
+    const turn = () => (document.visibilityState === "hidden" ? leave() : void look());
+    const silence = hearShelf(() => void look());
     addEventListener("pagehide", leave);
-    document.addEventListener("visibilitychange", hide);
+    document.addEventListener("visibilitychange", turn);
     return () => {
+      here = false;
+      leave();
       silence();
       removeEventListener("pagehide", leave);
-      document.removeEventListener("visibilitychange", hide);
+      document.removeEventListener("visibilitychange", turn);
     };
-  });
+  }, [id]);
 
   return {
-    saved: !writes || savedAt !== null,
+    saved: !writes || (savedAt !== null && !pending),
     refused,
-    finish: () => {
-      if (unsaved()) void keepProject(entry(), now.current.draft).catch(() => undefined);
+    forget: async () => {
+      gone.current = true;
+      await forget();
     },
   };
 }

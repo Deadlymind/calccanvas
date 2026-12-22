@@ -10,8 +10,6 @@ import { type Open, Workspace } from "./Workspace";
 
 /** What the visitor came for: something from the home page, a template, or the last project. */
 async function find(): Promise<Open | undefined> {
-  // This comes first, because it also puts away what the last page had no time for.
-  const id = await lastOpen().catch(() => null);
   const given = takeOver();
   if (given) {
     try {
@@ -28,6 +26,7 @@ async function find(): Promise<Open | undefined> {
     history.replaceState(history.state, "", address);
     if (Object.hasOwn(templates, template)) return { id: newId(), draft: fromTemplate(template as TemplateId), keep: false };
   }
+  const id = lastOpen();
   if (id === null) return undefined;
   // It may have been deleted meanwhile, for example on the privacy page.
   const stored = await readProject(id).catch(() => undefined);

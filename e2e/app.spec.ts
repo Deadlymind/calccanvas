@@ -135,6 +135,24 @@ test.describe("the till", () => {
     await expect(page.getByLabel("Write it your way")).toHaveValue("30 + rate * children");
   });
 
+  test("takes the nearest number when one is typed that does not fit", async ({ page }) => {
+    await page.goto("/");
+    await settle(page);
+    const till = page.locator(".till");
+    const hours = till.getByLabel("Hours, as a number");
+    await hours.focus();
+    await page.keyboard.type("24");
+    await expect(till.getByRole("alert")).toHaveText("Use a whole number from 2 to 10.");
+    await page.keyboard.press("Tab");
+    await expect(hours).toHaveValue("10");
+    await expect(display(page)).toHaveText(says("£431.28"));
+    await expect(till.getByRole("alert")).toHaveCount(0);
+    await hours.fill("");
+    await hours.press("Enter");
+    await expect(hours).toHaveValue("10");
+    await expect(display(page)).toHaveText(says("£431.28"));
+  });
+
   test("shows the same calculator in three websites", async ({ page }) => {
     await page.goto("/");
     await settle(page);
@@ -417,6 +435,79 @@ test.describe("the editor", () => {
     await expect(title(other)).toHaveText("Price your party");
     await other.goto("/privacy/");
     await expect(other.getByText("No projects are saved in this browser.")).toBeVisible();
+  });
+
+  test("keeps both versions when two tabs change a project at once", async ({ page, context }) => {
+    const title = (tab: Page) => tab.getByRole("textbox", { name: "Title", exact: true });
+    const messages = page.locator(".k-toasts");
+    await openEditor(page);
+    await title(page).fill("Before");
+    await kept(page);
+    const other = await context.newPage();
+    await openEditor(other);
+    await expect(title(other)).toHaveText("Before");
+    // What changes in the first second is not taken for the work of a person.
+    await other.waitForTimeout(1200);
+    await title(page).fill("Written here");
+    await page.waitForTimeout(300);
+    await title(other).fill("Written there");
+    // The later one counts. The tab with the other one says so, and offers it.
+    await expect(title(page)).toHaveText("Written there");
+    await messages.getByRole("button", { name: "Show the other one" }).click();
+    await expect(title(page)).toHaveText("Written here");
+    await expect(title(other)).toHaveText("Written here");
+    await messages.getByRole("button", { name: "Switch back" }).click();
+    await expect(title(page)).toHaveText("Written there");
+    await expect(title(other)).toHaveText("Written there");
+    await openEditor(page);
+    await expect(title(page)).toHaveText("Written there");
+  });
+
+  test("lets the limits of a number make way for each other", async ({ page }) => {
+    await openEditor(page);
+    await names(page).nth(1).click();
+    const box = (name: string) => panel(page).getByLabel(name, { exact: true });
+    const type = async (name: string, text: string) => {
+      await box(name).focus();
+      await page.keyboard.type(text);
+      await page.keyboard.press("Tab");
+    };
+    const limits = async (minimum: string, maximum: string, step: string) => {
+      await expect(box("Minimum")).toHaveValue(minimum);
+      await expect(box("Maximum")).toHaveValue(maximum);
+      await expect(box("Step")).toHaveValue(step);
+    };
+    await limits("2", "10", "1");
+    await type("Minimum", "20");
+    await limits("20", "21", "1");
+    await expect(box("Starting value")).toHaveValue("20");
+    await type("Maximum", "50");
+    await limits("20", "50", "1");
+    await type("Step", "10");
+    await type("Maximum", "26");
+    await limits("20", "26", "6");
+    await page.keyboard.press("ControlOrMeta+z");
+    await limits("20", "50", "10");
+  });
+
+  test("shows its example only to those who have no project", async ({ page }) => {
+    const example = page.locator(".first-state");
+    await openEditor(page);
+    await page.getByRole("textbox", { name: "Title", exact: true }).fill("My own");
+    await kept(page);
+    // The page as it stands before its scripts have arrived.
+    await page.route(/\.js(\?|$)/, (route) => route.abort());
+    await page.reload();
+    await expect(page.locator(".sheet")).toBeVisible();
+    await expect(example).toBeHidden();
+    await expect(page.locator(".project-button")).toBeHidden();
+    await picture(page, "app-editor-waits");
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await expect(example.locator("h2")).toHaveText("Price your party");
+    await expect(example).toBeVisible();
+    await page.goto("/editor/?template=move");
+    await expect(example).toBeHidden();
   });
 
   test("saves a project file and refuses a broken one", async ({ page }) => {
