@@ -8,7 +8,12 @@ it("reads amounts from many countries", () => {
 });
 it("writes them so that they read back the same", () => {
   for (const value of [0, 1234.5, -0.000001, 999999999.99]) expect(readAmount(writeAmount(value))).toBe(value);
+  expect([writeAmount(0.8, 2), writeAmount(15, 2), writeAmount(0.125, 2)]).toEqual(["0.80", "15", "0.125"]);
 });
 it("puts the sign of the currency on its side", () => {
-  expect([signOf("GBP", "en-GB"), signOf("EUR", "de-DE")]).toEqual([{ before: "£", after: "" }, { before: "", after: "€" }]);
+  expect([signOf("GBP", "en-GB"), signOf("EUR", "de-DE"), signOf("JPY", "en-GB")]).toEqual([
+    { before: "£", after: "", digits: 2 },
+    { before: "", after: "€", digits: 2 },
+    { before: "¥", after: "", digits: 0 },
+  ]);
 });

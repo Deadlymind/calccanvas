@@ -12,6 +12,8 @@ type Props = {
   /** Signs around the number, such as £ or %. */
   before?: string;
   after?: string;
+  /** How many decimals a broken amount has at least. */
+  digits?: number;
   min?: number;
   max?: number;
   whole?: boolean;
@@ -24,7 +26,7 @@ type Props = {
 };
 
 /** A price or a number. What is typed counts as soon as it makes sense, and says why when it does not. */
-export function AmountField({ label, value, onChange, before, after, min = -1_000_000_000, max = 1_000_000_000, whole = false, step = 1, bare = false, hint, className = "" }: Props) {
+export function AmountField({ label, value, onChange, before, after, digits, min = -1_000_000_000, max = 1_000_000_000, whole = false, step = 1, bare = false, hint, className = "" }: Props) {
   useLocale();
   const id = useId();
   const [typed, setTyped] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export function AmountField({ label, value, onChange, before, after, min = -1_00
           inputMode={min < 0 ? "text" : "decimal"}
           autoComplete="off"
           dir="ltr"
-          value={typed ?? writeAmount(value)}
+          value={typed ?? writeAmount(value, digits)}
           aria-invalid={wrong || undefined}
           aria-describedby={wrong || hint ? `${id}-hint` : undefined}
           onChange={(event) => change(event.currentTarget.value)}

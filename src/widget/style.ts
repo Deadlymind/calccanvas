@@ -76,15 +76,16 @@ option { color: CanvasText; background: Canvas; }
 .date { min-height: 2.75em; padding: .5em .75em; border: 1px solid var(--edge); border-radius: var(--round); background: var(--field); }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5em), 1fr)); gap: .75em; }
-.card { position: relative; display: flex; flex-wrap: wrap; align-content: start; justify-content: space-between; gap: .15em .75em; padding: .75em; border: 1px solid var(--edge); border-radius: var(--round); background: var(--field); cursor: pointer; }
+.card { position: relative; display: flex; flex-direction: column; gap: .15em; padding: .75em; border: 1px solid var(--edge); border-radius: var(--round); background: var(--field); cursor: pointer; }
 .card:hover { border-color: currentColor; }
 .card:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
-.card input { position: absolute; inset-block-start: .6em; inset-inline-end: .6em; width: 1.2em; height: 1.2em; accent-color: var(--accent); cursor: pointer; }
+.card input { position: absolute; inset-block-end: .9em; inset-inline-end: .75em; width: 1.2em; height: 1.2em; accent-color: var(--accent); cursor: pointer; }
 .picture { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; margin-block-end: .35em; }
 .picture img { width: 100%; height: 100%; object-fit: contain; }
 .card-name { font-weight: 600; }
-.picture[hidden] + .card-name { padding-inline-end: 1.75em; }
-.card-price { font-variant-numeric: lining-nums tabular-nums; }
+.card-price { margin-block-start: auto; padding-inline-end: 1.75em; font-variant-numeric: lining-nums tabular-nums; }
+.card-price:empty { display: none; }
+.card-name:has(+ :empty) { padding-inline-end: 1.75em; margin-block-end: auto; }
 
 .bill { min-width: 0; padding: 1.5em; border-radius: var(--round); background: var(--soft); }
 dl { margin: 0; }

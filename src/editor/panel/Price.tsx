@@ -1,13 +1,13 @@
 "use client";
 import { Plus, X } from "lucide-react";
-import type { CSSProperties } from "react";
 import { isNumber, type Kind, type Question, type Way } from "@/engine/config";
-import { math, quotes, today } from "@/engine/kit";
+import { quotes, today } from "@/engine/kit";
 import { limits } from "@/engine/project";
 import { t } from "@/i18n";
 import { AmountField } from "@/ui/AmountField";
 import { signOf } from "@/ui/amount";
 import { KeyChoice, SwitchKey } from "@/ui/fields";
+import { Stairs } from "@/ui/Stairs";
 import { useDesk } from "../desk";
 import type { Ask } from "../work";
 import { FormulaEditor } from "./FormulaEditor";
@@ -51,13 +51,8 @@ export function Price({ question, edit }: { question: Question; edit: (part: Par
 function Volume({ question, edit }: { question: Question; edit: (part: Partial<Ask>, label?: string) => void }) {
   const { config, answers } = useDesk();
   const sign = signOf(config.currency, config.locale);
-  const price = quotes.priceOf(config.currency, config.locale);
-  const count = new Intl.NumberFormat(config.locale, { maximumFractionDigits: 3 });
   const tiers = [...question.tiers].sort((a, b) => a.from - b.from);
   const steps = [{ from: question.min, rate: question.rate }, ...tiers];
-  const quantity = Number(answers[question.key]);
-  const now = steps.findLastIndex((step) => step.from <= quantity);
-  const highest = Math.max(...steps.map((step) => step.rate), 0.01);
   const setTier = (from: number, part: Partial<Question["tiers"][number]>, label: string) => edit({ tiers: tiers.map((tier) => (tier.from === from ? { ...tier, ...part } : tier)) }, label);
   const add = () => {
     const last = steps[steps.length - 1];
@@ -66,14 +61,7 @@ function Volume({ question, edit }: { question: Question; edit: (part: Partial<A
   };
   return (
     <div className="volume">
-      <div className="stairs" aria-hidden="true" dir="ltr">
-        {steps.map((step, index) => (
-          <span key={step.from} data-now={(question.above ? index <= now : index === now) || undefined} style={{ "--height": Math.max(0.12, step.rate / highest) } as CSSProperties}>
-            <strong>{price(math.from(step.rate))}</strong>
-            <small>{index < steps.length - 1 ? `${count.format(step.from)}–${count.format(Number((steps[index + 1].from - question.step).toFixed(6)))}` : `${count.format(step.from)}+`}</small>
-          </span>
-        ))}
-      </div>
+      <Stairs question={question} quantity={Number(answers[question.key])} currency={config.currency} locale={config.locale} />
       <AmountField label={t("Price for each, to begin with")} value={question.rate} {...sign} onChange={(value) => edit({ rate: value }, "rate")} />
       <ul>
         {tiers.map((tier, index) => (

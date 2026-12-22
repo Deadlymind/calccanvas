@@ -2,7 +2,7 @@
 // and what comes out of it. Every total is worked out by hand here.
 import { readFileSync } from "node:fs";
 import { type BrowserContext, type Download, expect, type Page, test } from "@playwright/test";
-import { overflow, settle, shoot, sizes, watch } from "./site";
+import { overflow, report, settle, shoot, sizes, watch } from "./site";
 
 /** What stands in the green display. */
 const display = (page: Page) => page.locator(".display output").first();
@@ -29,7 +29,8 @@ async function choose(page: Page, name: string, file: { name: string; text: stri
 async function elsewhere(context: BrowserContext, html: string): Promise<{ site: Page; problems: string[] }> {
   const site = await context.newPage();
   const problems = watch(site);
-  await site.setContent(html);
+  await site.route("https://bounce.example/**", (route) => (new URL(route.request().url()).pathname === "/" ? route.fulfill({ contentType: "text/html; charset=utf-8", body: html }) : route.fulfill({ status: 204 })));
+  await site.goto("https://bounce.example/");
   return { site, problems };
 }
 
@@ -201,6 +202,20 @@ test.describe("the editor", () => {
     await expect(display(page)).toHaveText(says("£341.28"));
   });
 
+  test("runs commands on the project as it is now", async ({ page }) => {
+    await openEditor(page);
+    const title = page.getByRole("textbox", { name: "Title", exact: true });
+    for (const text of ["First thought", "Second thought"]) {
+      await title.fill(text);
+      await page.waitForTimeout(950);
+    }
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("combobox", { name: "Search or run a command" }).fill("download");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+    expect(download.suggestedFilename()).toBe("Second thought.html");
+  });
+
   test("tests prices with orders that are kept", async ({ page }) => {
     await openEditor(page);
     const tests = page.getByRole("region", { name: "Test orders" });
@@ -369,6 +384,74 @@ test.describe("what comes out", () => {
     await calculator.getByRole("button", { name: "Use this one: Option A" }).click();
     await expect(display(page)).toHaveText(says("£341.28"));
   });
+});
+
+test("the manual lets everything be tried", async ({ page }) => {
+  const problems = watch(page);
+  await page.goto("/guide/");
+  await settle(page);
+
+  const prices = page.locator("#prices");
+  await expect(prices.locator(".display output")).toHaveText(["Every piece at the price of its step: £357.00", "Only pieces above a step at its price: £422.00"]);
+  await prices.getByLabel("Printed T-shirts, as a number").fill("100");
+  await expect(prices.locator(".display output")).toHaveText(["Every piece at the price of its step: £840.00", "Only pieces above a step at its price: £1,255.00"]);
+  await prices.scrollIntoViewIfNeeded();
+  await shoot(page, "app-guide-prices");
+
+  const formulas = page.locator("#formulas");
+  const result = (example: string) => formulas.locator(".bench-functions li", { hasText: example }).locator("output");
+  await expect(result("weekend(date)")).toHaveText("yes");
+  await expect(result("round(hours * 12.5, 5)")).toHaveText("115");
+  await formulas.getByLabel("Hours, as a number").fill("8");
+  await expect(result("if(hours > 8, 50, 0)")).toHaveText("0");
+  await formulas.getByRole("button", { name: "Guests: one less" }).click();
+  await expect(result("max(0, guests - 10)")).toHaveText("3");
+  await expect(formulas.locator('.bracket[data-level="result"]')).toHaveText("£58.50");
+  const own = formulas.getByLabel("Write one yourself");
+  await own.scrollIntoViewIfNeeded();
+  await shoot(page, "app-guide-formulas");
+  await own.fill("gusts * 2");
+  await expect(formulas.getByRole("alert")).toHaveText("There is no answer called “gusts”. Did you mean “guests”?");
+
+  const conditions = page.locator("#conditions");
+  await expect(conditions.locator("li[data-asked]")).toHaveText([/stairs/]);
+  await conditions.getByText("Pirate ship").click();
+  for (let guests = 14; guests < 21; guests += 1) await conditions.getByRole("button", { name: "Guests: one more" }).click();
+  await conditions.getByRole("switch", { name: "Delivery" }).click();
+  await expect(conditions.locator("li[data-asked]")).toHaveText([/eye patches/, /second helper/, /longer plank/, /your car/]);
+  await conditions.scrollIntoViewIfNeeded();
+  await shoot(page, "app-guide-conditions");
+
+  const looks = page.locator("#looks");
+  const accent = () => looks.locator(".dress-page > div").evaluate((host) => host.shadowRoot?.querySelector<HTMLElement>(".calc")?.style.getPropertyValue("--accent"));
+  const before = await accent();
+  await looks.locator(".dress-colour").nth(1).click();
+  await expect(looks.locator("pre")).toContainText("--calc-accent: #c2134e;");
+  await expect.poll(accent).not.toBe(before);
+  await looks.scrollIntoViewIfNeeded();
+  await shoot(page, "app-guide-looks");
+  expect(problems).toEqual([]);
+});
+
+test("opens the workspace without a wait", async ({ page }) => {
+  await page.addInitScript(() => {
+    const tasks: number[][] = [];
+    Object.assign(window, { longTasks: tasks });
+    new PerformanceObserver((list) => {
+      for (const { startTime, duration } of list.getEntries()) tasks.push([Math.round(startTime), Math.round(duration)]);
+    }).observe({ type: "longtask", buffered: true });
+  });
+  await page.goto("/editor/");
+  const times = await page.evaluate(async () => {
+    while (!document.querySelector(".workspace:not([inert])")) await new Promise(requestAnimationFrame);
+    const open = performance.now();
+    await new Promise((done) => setTimeout(done, 1500));
+    const load = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).loadEventEnd;
+    const paint = performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0;
+    return { paint: Math.round(paint), load: Math.round(load), open: Math.round(open), longTasks: (window as unknown as { longTasks: number[][] }).longTasks };
+  });
+  report("timing", times);
+  expect(times.open - times.load).toBeLessThan(2000);
 });
 
 test("works on a phone", async ({ page }) => {

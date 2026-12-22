@@ -8,9 +8,11 @@ import { copy } from "@/kit";
 import { AmountField } from "@/ui/AmountField";
 import { signOf } from "@/ui/amount";
 import { Display } from "@/ui/Display";
+import { Fader } from "@/ui/Fader";
 import { useLocale } from "@/use-locale";
 import { wordsOf } from "@/widget/words";
 import { type Shop, useShop } from "./shop";
+import "@/ui/steps.css";
 import "./till.css";
 
 const question = ({ config }: Shop, key: string) => {
@@ -51,7 +53,7 @@ function Hours() {
         <label htmlFor={id}>{name}</label>
         <NumberWindow name="hours" />
       </div>
-      <input id={id} type="range" className="fader" min={min} max={max} value={hours} aria-valuetext={`${hours} ${unit}`} aria-describedby={`${id}-help`} style={{ "--part": (hours - min) / (max - min) } as CSSProperties} onChange={(event) => shop.answer("hours", event.currentTarget.valueAsNumber)} />
+      <Fader id={id} value={hours} min={min} max={max} text={`${hours} ${unit}`} describedBy={`${id}-help`} onChange={(value) => shop.answer("hours", value)} />
       <div className="fader-marks" aria-hidden="true" dir="ltr">
         {marks.map((mark) => (
           <span key={mark} data-lit={mark <= hours || undefined}>
@@ -74,7 +76,7 @@ function NumberWindow({ name: key }: { name: string }) {
     <AmountField
       bare
       whole
-      className="till-number"
+      className="lit-number"
       label={t("{name}, as a number", { name: about.name })}
       value={Number(shop.answers[key])}
       min={about.min}
@@ -191,6 +193,7 @@ export function Till({ children }: { children: ReactNode }) {
   useLocale();
   const { draft, config, answers, written, touched, reopen } = useShop();
   const words = wordsOf();
+  const lost = written.quote.faults.length > 0;
   const summary = () => {
     const { items, sums, total } = quotes.write(config, answers, today(), words);
     return [config.title, ...[...items, ...sums].map((row) => `${row.name}: ${[row.detail, row.amount].filter(Boolean).join(", ")}`), `${words.total}: ${total}`].join("\n");
@@ -202,7 +205,7 @@ export function Till({ children }: { children: ReactNode }) {
       <div className="till-body enamel" data-user-content="">
         <div className="till-slot" aria-hidden="true" />
         <div className="till-side">
-          <Display label={words.total} total={written.total} />
+          <Display label={lost ? t("No price for these answers") : words.total} total={lost ? "?" : written.total} />
           <a className="key" data-tone="action" data-size="large" href="/editor/" onClick={() => handOver({ ...draft, questions: draft.questions.map((one) => ({ ...one, start: answers[one.key] ?? one.start })) })}>
             {t("Open this in the editor")}
           </a>
@@ -211,7 +214,7 @@ export function Till({ children }: { children: ReactNode }) {
               <Copy size={17} aria-hidden="true" />
               {t("Copy receipt")}
             </button>
-            <button type="button" className="key" data-size="small" disabled={!touched} onClick={reopen}>
+            <button type="button" className="key" data-size="small" disabled={!touched} title={touched ? undefined : t("Nothing has changed yet")} onClick={reopen}>
               <RotateCcw size={17} aria-hidden="true" />
               {t("Start again")}
             </button>

@@ -1,0 +1,53 @@
+/* A slider with a cap to push, as on a mixing desk */
+.fader {
+  --cap: 34px;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin: 6px 0 0;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.fader:active {
+  cursor: grabbing;
+}
+.fader::-webkit-slider-runnable-track {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(to right, var(--display) calc(var(--cap) / 2 + var(--part) * (100% - var(--cap))), var(--groove) 0);
+  box-shadow: 0 2px 0 var(--body-high);
+}
+.fader::-moz-range-track {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(to right, var(--display) calc(var(--cap) / 2 + var(--part) * (100% - var(--cap))), var(--groove) 0);
+  box-shadow: 0 2px 0 var(--body-high);
+}
+.fader::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--cap);
+  height: 46px;
+  margin-block-start: -17px;
+  border: 0;
+  border-radius: 11px;
+  background:
+    linear-gradient(var(--key-ink) 0 0) center / 3px 20px no-repeat,
+    var(--key);
+  box-shadow: 0 4px 0 var(--key-edge);
+}
+.fader::-moz-range-thumb {
+  width: var(--cap);
+  height: 42px;
+  border: 0;
+  border-radius: 11px;
+  background:
+    linear-gradient(var(--key-ink) 0 0) center / 3px 20px no-repeat,
+    var(--key);
+  box-shadow: 0 4px 0 var(--key-edge);
+}
+.fader:focus-visible {
+  outline-offset: 0;
+  border-radius: 12px;
+}

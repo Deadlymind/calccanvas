@@ -2,13 +2,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type Answers, type Kind, kinds } from "@/engine/config";
-import { type Problem, problemsOf } from "@/engine/examine";
+import { faultsOf, type Problem, problemsOf } from "@/engine/examine";
 import { quotes, today } from "@/engine/kit";
 import { check, type Draft, limits, openProject, readText, settleTexts, writeProject } from "@/engine/project";
 import { fromTemplate, type TemplateId, templateIds, templates } from "@/engine/templates";
 import { sayProblem } from "@/formula/say";
 import { t } from "@/i18n";
-import { fileName, save, toast, useCommands, useDraft, useHistory, useIntake } from "@/kit";
+import { type Command, fileName, save, toast, useCommands, useDraft, useHistory, useIntake } from "@/kit";
 import { useLocale } from "@/use-locale";
 import { page } from "@/widget/export";
 import { wordsOf } from "@/widget/words";
@@ -51,7 +51,9 @@ export function Workspace({ open, onOpen, opening }: Props) {
   const [given, setAnswers] = useState<Answers>(() => quotes.begin(config));
   const answers = useMemo(() => quotes.fit(config, given), [config, given]);
   const written = useMemo(() => quotes.write(config, answers, today(), wordsOf()), [config, answers]);
-  const problems = useMemo(() => problemsOf(config), [config]);
+  const mistakes = useMemo(() => problemsOf(config), [config]);
+  // Some mistakes need certain answers to show, such as dividing by a zero. They are pointed out, but they stop nothing.
+  const problems = useMemo(() => [...mistakes, ...faultsOf(written.quote.faults).filter(({ where }) => !mistakes.some((one) => one.where === where))], [mistakes, written]);
 
   const [marked, mark] = useState<string | null>(null);
   const index = marked === null ? -1 : work.ids.indexOf(marked);
@@ -141,8 +143,8 @@ export function Workspace({ open, onOpen, opening }: Props) {
 
   /** Says what is missing before anything leaves the house. */
   const sound = (): boolean => {
-    if (problems.length) {
-      toast.error(t("A formula needs attention first."), { id: "sound", description: sayProblem(problems[0]), action: { label: t("Show it"), onClick: () => show(problems[0]) } });
+    if (mistakes.length) {
+      toast.error(t("A formula needs attention first."), { id: "sound", description: sayProblem(mistakes[0]), action: { label: t("Show it"), onClick: () => show(mistakes[0]) } });
       return false;
     }
     try {
@@ -173,7 +175,7 @@ export function Workspace({ open, onOpen, opening }: Props) {
   const intake = useIntake({ accept: ".json,application/json", dropText: t("Drop to open the project"), onFiles: ([file]) => void take(file) });
 
   const [edit, questions, files, looks] = [t("Edit"), t("Questions"), t("File"), t("View")];
-  useCommands([
+  const commands: Command[] = [
     { id: "undo", title: t("Undo"), group: edit, keys: "mod+z", run: history.undo, when: history.canUndo },
     { id: "redo", title: t("Redo"), group: edit, keys: ["mod+shift+z", "mod+y"], run: history.redo, when: history.canRedo },
     { id: "move-up", title: t("Move question up"), group: edit, keys: "alt+up", run: () => selected && change((now) => moveQuestion(now, selected, index - 1)), when: index > 0 },
@@ -202,7 +204,13 @@ export function Workspace({ open, onOpen, opening }: Props) {
     { id: "narrow", title: t("As wide as a phone"), group: looks, run: () => setNarrow(!narrow), when: !small },
     ...kinds.map((kind) => ({ id: `add-${kind}`, title: t("Add a question: {kind}", { kind: kindTitle(kind) }), group: questions, run: () => add(kind), when: !full })),
     ...templateIds.map((id) => ({ id: `new-${id}`, title: t("New project: {name}", { name: t(templates[id].name) }), group: files, run: () => start(id) })),
-  ]);
+  ];
+  // The palette may hold on to a command from an earlier moment. It still has to work on the project as it is now.
+  const newest = useRef(commands);
+  useEffect(() => {
+    newest.current = commands;
+  });
+  useCommands(commands.map((command) => ({ ...command, run: () => newest.current.find(({ id }) => id === command.id)?.run() })));
 
   const status = refused ? t("This browser keeps nothing. Save the project as a file.") : !keep ? t("An example to start from") : savedAt ? t("Saved in this browser") : t("Saving");
   return (

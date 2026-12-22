@@ -180,3 +180,21 @@
     clip-path: inset(50%);
   }
 }
+@media (max-width: 380px) {
+  .machine-foot {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .machine-foot .display {
+    padding-inline: 10px;
+  }
+  .machine-foot .key {
+    padding-inline: 10px;
+  }
+  .machine-download {
+    max-width: 134px;
+  }
+  .machine-embed {
+    width: 46px;
+  }
+}

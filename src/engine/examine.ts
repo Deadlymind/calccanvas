@@ -4,6 +4,7 @@
 import { type Config, isChoice, isNumber, type Question } from "./config";
 import type { Node, Parsed, Slip, Token, Value } from "./formula";
 import { formula, math, quotes } from "./kit";
+import type { Fault } from "./quote";
 
 export type Problem = { where: string; text: string; values: Record<string, string>; at: number; to: number };
 type Use = { where: string; source: string; wants: "amount" | "condition"; rate: boolean; subtotal: boolean };
@@ -30,9 +31,15 @@ function distance(from: string, to: string): number {
   }
   return row[to.length];
 }
+/** Two words with the same long beginning, such as "childs" and "children". */
+const related = (one: string, other: string): boolean => {
+  let same = 0;
+  while (same < one.length && one[same] === other[same]) same += 1;
+  return same === one.length || same === other.length || (same > 3 && same * 2 >= Math.max(one.length, other.length));
+};
 const nearest = (word: string, list: readonly string[]): string | undefined =>
   list
-    .map((one) => ({ one, far: one.startsWith(word) || word.startsWith(one) ? 1 : distance(word, one) }))
+    .map((one) => ({ one, far: related(word, one) ? 1 : distance(word, one) }))
     .filter(({ one, far }) => far <= Math.max(1, Math.floor(one.length / 3)))
     .sort((a, b) => a.far - b.far)[0]?.one;
 
@@ -158,6 +165,9 @@ function needs(node: Node, found: { step: string; place: Node }[] = []): { step:
   } else if ("inner" in node) needs(node.inner, found);
   return found;
 }
+
+/** Mistakes that only certain answers bring out, such as dividing by zero. */
+export const faultsOf = (faults: readonly Fault[]): Problem[] => faults.map(({ where, slip: { message, values, at, to } }) => ({ where, text: message, values, at, to }));
 
 /** Everything that is wrong with the formulas of a calculator. */
 export function problemsOf(config: Config): Problem[] {

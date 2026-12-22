@@ -41,6 +41,8 @@
 }
 .tools-add {
   position: absolute;
+  /* Above the frame of the question next door. */
+  z-index: 1;
   inset-block-end: -18px;
   inset-inline-start: -50px;
   display: grid;

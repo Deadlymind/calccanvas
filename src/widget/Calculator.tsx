@@ -1,8 +1,9 @@
 "use client";
 // The exported calculator inside this app.
-import { type ReactNode, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { type ReactNode, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 import type { Answers, Config } from "@/engine/config";
 import { rtl } from "@/i18n";
+import { useDrawn } from "@/ui/useDrawn";
 import { useLocale } from "@/use-locale";
 import { FirstState } from "./FirstState";
 import { mount } from "./kit";
@@ -27,18 +28,13 @@ type Props = {
 };
 // The server has no layout to wait for.
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
-const never = () => () => undefined;
 
 export function Calculator({ config, answers, onAnswers, editing = false, extraCss = "", className, children, ref, place }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const widget = useRef<Widget | null>(null);
   const tell = useRef(onAnswers);
   const language = useLocale();
-  const drawn = useSyncExternalStore(
-    never,
-    () => true,
-    () => false,
-  );
+  const drawn = useDrawn();
   // biome-ignore lint/correctness/useExhaustiveDependencies: the words change with the language
   const settings = useMemo(() => ({ config, editing, css: css + extraCss, words: wordsOf(), language, rtl: rtl() }), [config, editing, extraCss, language]);
   const latest = useRef(settings);

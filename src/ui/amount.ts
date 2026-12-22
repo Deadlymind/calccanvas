@@ -28,13 +28,18 @@ export function readAmount(text: string): number | undefined {
   return Number.isFinite(value) ? value : undefined;
 }
 
-/** Written for a field: no separators, so that it reads back as the same number. */
-export const writeAmount = (value: number): string => value.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 6 });
+/**
+ * Written for a field: no separators, so that it reads back as the same number.
+ * With `digits`, a broken amount has at least that many decimals: 0.80, but 15.
+ */
+export const writeAmount = (value: number, digits = 0): string => value.toLocaleString("en-US", { useGrouping: false, minimumFractionDigits: Number.isInteger(value) ? 0 : digits, maximumFractionDigits: 6 });
 
-/** The sign of a currency and the side it stands on. */
-export function signOf(currency: string, locale?: string): { before: string; after: string } {
-  const parts = new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(1);
+/** The sign of a currency, the side it stands on, and how many decimals it has. */
+export function signOf(currency: string, locale?: string): { before: string; after: string; digits: number } {
+  const format = new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol" });
+  const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
+  const parts = format.formatToParts(1);
   const at = parts.findIndex((part) => part.type === "currency");
   const sign = parts[at]?.value ?? currency;
-  return at <= 0 ? { before: sign, after: "" } : { before: "", after: sign };
+  return at <= 0 ? { before: sign, after: "", digits } : { before: "", after: sign, digits };
 }

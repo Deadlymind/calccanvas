@@ -60,8 +60,9 @@ export function TestOrders() {
               <button type="button" className="receipt-close" aria-label={t("Remove “{name}”", named)} title={t("Remove")} onClick={() => change((now) => removeTrial(now, index))}>
                 <X size={15} aria-hidden="true" />
               </button>
-              <button type="button" className="receipt-total" aria-label={t("Show “{name}” in the calculator", named)} title={t("Show it in the calculator")} onClick={() => setAnswers(trial.answers)}>
+              <button type="button" className="receipt-total" title={t("Show it in the calculator")} onClick={() => setAnswers(trial.answers)}>
                 <strong>{lost ? "?" : money(total)}</strong>
+                <span className="aloud">{t("Show “{name}” in the calculator", named)}</span>
                 <Eye size={16} aria-hidden="true" />
               </button>
               {difference ? (

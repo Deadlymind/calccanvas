@@ -1,13 +1,13 @@
 "use client";
-import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import type { Config } from "@/engine/config";
-import { examine } from "@/engine/examine";
+import { examine, faultsOf } from "@/engine/examine";
 import { math, quotes, today } from "@/engine/kit";
 import { templates } from "@/engine/templates";
 import { Brackets } from "@/formula/Brackets";
 import { FormulaField } from "@/formula/FormulaField";
 import { t } from "@/i18n";
+import { Steps } from "@/ui/Steps";
 import { useLocale } from "@/use-locale";
 import { useShop } from "./shop";
 import "./rules.css";
@@ -42,19 +42,7 @@ function Inputs({ keys }: { keys: string[] }) {
         </button>
       );
     }
-    const value = Number(answers[key]);
-    return (
-      <fieldset key={key} className="rule-steps">
-        <legend>{question.name}</legend>
-        <button type="button" className="key round-key" aria-label={t("{name}: one less", { name: question.name })} disabled={value <= question.min} onClick={() => answer(key, value - 1)}>
-          <Minus size={24} strokeWidth={2.5} aria-hidden="true" />
-        </button>
-        <output>{value}</output>
-        <button type="button" className="key round-key" aria-label={t("{name}: one more", { name: question.name })} disabled={value >= question.max} onClick={() => answer(key, value + 1)}>
-          <Plus size={24} strokeWidth={2.5} aria-hidden="true" />
-        </button>
-      </fieldset>
-    );
+    return <Steps key={key} name={question.name} value={Number(answers[key])} min={question.min} max={question.max} onChange={(value) => answer(key, value)} />;
   });
 }
 
@@ -66,9 +54,8 @@ export function Rules() {
   const rule = rules.find((one) => one.id === open) ?? rules[0];
   const { formula: source, rate } = ruleOf(config, open);
   const original = ruleOf(templates.castle.config, open).formula;
-  const problem = examine({ where: open, source, wants: "amount", rate: true, subtotal: own(open) }, config);
-  const books = quotes.open(config, answers, today());
-  const lines = books.quote().lines;
+  const { lines, faults } = quotes.open(config, answers, today()).quote();
+  const problem = examine({ where: open, source, wants: "amount", rate: true, subtotal: own(open) }, config) ?? faultsOf(faults).find(({ where }) => where === `${open}.${own(open) ? "own" : "formula"}`);
   // A line of one's own sees the sum of everything above it.
   const at = lines.findIndex((line) => line.from === "own" && line.key === open);
   const subtotal = own(open) ? lines.slice(0, at).reduce((sum, line) => sum + line.amount, 0n) : undefined;

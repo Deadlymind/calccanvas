@@ -184,7 +184,7 @@
     --dock: 142px;
     display: block;
     height: auto;
-    padding: 0 8px calc(var(--dock) + 20px);
+    padding: 0 8px 8px;
   }
   .workspace-top {
     padding: 0 0 8px;
