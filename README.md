@@ -45,7 +45,7 @@ A static [Next.js](https://nextjs.org) site in strict TypeScript. The calculator
 
 ## Development
 
-Node.js 26 and npm 12.
+Needs Node.js 26.
 
 ```sh
 npm ci
