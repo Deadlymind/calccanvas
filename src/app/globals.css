@@ -525,7 +525,8 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) body :is(h1, h2, h3,
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* Not a very short one: every colour would then change a moment late, also for scripts that read it. */
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }

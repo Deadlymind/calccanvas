@@ -158,6 +158,24 @@
   --pad: #fff0b8;
   --pad-edge: #c0920b;
 }
+/* A look with colours of its own brings its ground along, and the tools of the editor lie on that. */
+.sheet:not([data-look="page"]) .canvas {
+  --page: #ffffff;
+  --frame: #cf4317;
+  --pad: #efecf8;
+  --pad-edge: #cbc4e2;
+}
+.sheet[data-look="counter"] .canvas {
+  --page: #e6e3f2;
+  --pad: #ffffff;
+  --pad-edge: #bdb6dc;
+}
+.sheet[data-look="night"] .canvas {
+  --page: #141a22;
+  --frame: #ff8a5f;
+  --pad: #232d3a;
+  --pad-edge: #06090c;
+}
 .sheet[data-preview] {
   padding-inline: 56px;
 }

@@ -83,13 +83,17 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     return (high + 0.05) / (low + 0.05);
   };
   const css = ([red, green, blue]: Colour) => `rgb(${Math.round(red)} ${Math.round(green)} ${Math.round(blue)})`;
-  /** The colour, or the nearest one towards `ink` that can be told from the background. */
-  const legible = (colour: Colour, ground: Colour, ink: Colour, wanted: number): Colour => {
+  const white: Colour = [255, 255, 255, 1];
+  const black: Colour = [20, 18, 30, 1];
+  /** What can be read best on a colour. */
+  const inkOn = (fill: Colour): Colour => (contrast(white, fill) >= 4.5 || contrast(white, fill) > contrast(black, fill) ? white : black);
+  /** The colour, or the nearest one towards `ink` that will do. If there is none, black or white. */
+  const towards = (colour: Colour, ink: Colour, ground: Colour, fits: (mixed: Colour) => boolean): Colour => {
     for (let part = 0; part <= 1; part += 0.1) {
-      const mixed = colour.map((value, index) => value + (ink[index] - value) * part) as Colour;
-      if (contrast(mixed, ground) >= wanted) return mixed;
+      const mixed = colour.map((value, index) => Math.round(value + (ink[index] - value) * part)) as Colour;
+      if (fits(mixed)) return mixed;
     }
-    return ink;
+    return inkOn(ground);
   };
 
   return (host: HTMLElement, first: Settings): Widget => {
@@ -108,7 +112,8 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     root.replaceChildren();
     const style = el("style");
     const calc = el("div", { class: "calc", part: "calculator" });
-    root.append(style, calc);
+    const feeler = el("span", { class: "feeler" });
+    root.append(style, feeler, calc);
 
     const day = () => {
       const now = new Date();
@@ -702,11 +707,11 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       const wanted = getComputedStyle(host).getPropertyValue("--calc-accent").trim();
       if (wanted && CSS.supports("color", wanted)) colour = parseColour(wanted);
       else if (accent !== "page") colour = parseColour(`rgb(${[1, 3, 5].map((at) => Number.parseInt(accent.slice(at, at + 2), 16)).join(", ")})`);
-      const fillColour = legible(colour, ground, ink, 3);
-      const [white, black]: Colour[] = [[255, 255, 255, 1], [20, 18, 30, 1]];
+      // A button has to stand out from the page, and its words from the button.
+      const fillColour = towards(colour, ink, ground, (mixed) => contrast(mixed, ground) >= 3 && contrast(inkOn(mixed), mixed) >= 4.5);
       calc.style.setProperty("--accent", css(fillColour));
-      calc.style.setProperty("--on-accent", css(contrast(white, fillColour) >= 4.5 || contrast(white, fillColour) > contrast(black, fillColour) ? white : black));
-      calc.style.setProperty("--accent-text", css(legible(colour, ground, ink, 4.5)));
+      calc.style.setProperty("--on-accent", css(inkOn(fillColour)));
+      calc.style.setProperty("--accent-text", css(towards(colour, ink, ground, (mixed) => contrast(mixed, ground) >= 4.5)));
       calc.style.setProperty("--ground", css(ground));
       calc.style.colorScheme = light(ink) > light(ground) ? "dark" : "light";
     }
@@ -771,18 +776,26 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       if (moved) settings.onAnswers?.(answers);
     }
 
-    // Pages change their colours too, at sunset or at the press of a button.
+    // Pages change their colours too, at sunset or at the press of a button, and some of them slowly.
     const look = () => {
       clearTimeout(looking);
       looking = setTimeout(adapt, 60);
     };
+    // The feeler wears the text colour of the page and takes a moment to change it.
+    // So it hears of a change in any part of the page that the calculator stands in.
+    const faded = ({ target }: Event) => {
+      if (target === feeler || (target instanceof Node && target.contains(host))) look();
+    };
+    feeler.addEventListener("transitionend", faded);
+    document.addEventListener("transitionend", faded);
     const watcher = new MutationObserver(look);
-    for (const node of [document.documentElement, document.body]) watcher.observe(node, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
+    for (const node of [document.documentElement, document.body]) watcher.observe(node, { attributes: true });
     const dark = matchMedia("(prefers-color-scheme: dark)");
     dark.addEventListener("change", look);
     stops.push(
       () => watcher.disconnect(),
       () => dark.removeEventListener("change", look),
+      () => document.removeEventListener("transitionend", faded),
       () => clearTimeout(looking),
       () => clearTimeout(telling),
     );

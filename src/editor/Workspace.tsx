@@ -236,7 +236,7 @@ export function Workspace({ open, onOpen, opening }: Props) {
             if (pressed.current && onCounter(event.target)) mark(null);
           }}
         >
-          <div className="sheet" data-ground={ground ?? undefined} data-narrow={(narrow && !small) || undefined} data-preview={preview || undefined}>
+          <div className="sheet" data-look={config.style} data-ground={ground ?? undefined} data-narrow={(narrow && !small) || undefined} data-preview={preview || undefined}>
             <Canvas
               preview={preview}
               fresh={fresh}

@@ -2,7 +2,7 @@
 // and what comes out of it. Every total is worked out by hand here.
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { type BrowserContext, type Download, expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, type Download, expect, type Locator, type Page, test } from "@playwright/test";
 import { overflow, report, settle, shoot, sizes, watch } from "./site";
 
 /** What stands in the green display. */
@@ -69,6 +69,17 @@ const cut = (page: Page): Promise<string[]> =>
       .filter((node) => node.checkVisibility() && node.clientWidth > 0 && node.scrollWidth > node.clientWidth + 1)
       .map((node) => `${node.className || node.tagName}: ${node.textContent}`),
   );
+/** What a reader would stumble over: weak contrast, missing names, small targets. */
+async function faults(page: Page, state: string, within = "body"): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page }).include(within).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  return violations.flatMap(({ id, nodes }) => nodes.slice(0, 5).map(({ target, any }) => `${state}: ${id} ${target.flat().join(" ")} ${any[0]?.message ?? ""}`));
+}
+/** The background that a calculator believes to stand on, and the colour of its buttons. */
+const dress = (calculator: Locator) =>
+  calculator.evaluate((host) => {
+    const style = host.shadowRoot?.querySelector<HTMLElement>(".calc")?.style;
+    return [style?.getPropertyValue("--ground"), style?.getPropertyValue("--accent")];
+  });
 /** Another website, with nothing of this app in it. */
 async function elsewhere(context: BrowserContext, html: string): Promise<{ site: Page; problems: string[] }> {
   const site = await context.newPage();
@@ -503,6 +514,17 @@ test.describe("what comes out", () => {
     await picture(site, "app-export-embedded");
     expect(problems).toEqual([]);
 
+    // Only a part of this page changes its colours, slowly, and nobody tells the calculator.
+    const slow = await elsewhere(
+      context,
+      `<!doctype html><title>Parties</title><style>main{padding:40px;background:#10241f;color:#f3efe2;transition:background-color .4s,color .4s}main a{color:#ffb454}.day{background:#fffdf5;color:#222}.day a{color:#0b5fa5}</style><main>${await code.inputValue()}</main>`,
+    );
+    const pasted = slow.site.locator("[data-calccanvas]");
+    await expect.poll(() => dress(pasted)).toEqual(["rgb(16 36 31)", "rgb(255 180 84)"]);
+    await slow.site.locator("main").evaluate((main) => main.classList.add("day"));
+    await expect.poll(() => dress(pasted)).toEqual(["rgb(255 253 245)", "rgb(11 95 165)"]);
+    expect(slow.problems).toEqual([]);
+
     await dialog.getByText("Sealed frame").click();
     const framed = await elsewhere(context, `<body style="margin:0;width:900px">${await code.inputValue()}</body>`);
     const inside = framed.site.frameLocator("iframe");
@@ -735,18 +757,14 @@ for (const [name, tab] of [
   });
 }
 
-// Every page is checked as it opens. This goes through what comes up while working, and through every look on every ground.
+// Every page is checked as it opens. These two go through what comes up while working, and through every look on every ground.
 for (const theme of ["light", "dark"] as const) {
   test(`can be read in every state in ${theme}`, async ({ page }) => {
     test.setTimeout(180_000);
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-    const found = new Set<string>();
-    const check = async (state: string, within = "body") => {
-      const { violations } = await new AxeBuilder({ page }).include(within).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-      for (const { id, impact, nodes } of violations) {
-        if (impact !== "serious" && impact !== "critical") continue;
-        for (const { target, any } of nodes.slice(0, 5)) found.add(`${state}: ${id} ${target.flat().join(" ")} ${any[0]?.message ?? ""}`);
-      }
+    const found: string[] = [];
+    const check = async (state: string) => {
+      found.push(...(await faults(page, state)));
     };
     const turnTo = (name: string) => page.getByRole("tab", { name, exact: true }).click();
 
@@ -756,6 +774,9 @@ for (const theme of ["light", "dark"] as const) {
     await panel(page).getByRole("textbox", { name: "Formula" }).fill("30 + rate * childs");
     await check("a mistake");
     await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await page.locator(".tools-add").nth(1).click();
+    await check("kinds of questions");
+    await page.keyboard.press("Escape");
     await names(page).nth(1).click();
     await panel(page).getByText("Volume", { exact: true }).click();
     await check("volume prices");
@@ -767,7 +788,7 @@ for (const theme of ["light", "dark"] as const) {
     await panel(page).getByLabel("Address that receives the form").fill("https://forms.example/bounce");
     const calculator = page.locator(".sheet");
     await calculator.getByRole("button", { name: "Request a quote" }).click();
-    for (let kept = 0; kept < 2; kept += 1) await calculator.getByRole("button", { name: "Keep to compare" }).click();
+    for (let time = 0; time < 2; time += 1) await calculator.getByRole("button", { name: "Keep to compare" }).click();
     await check("visitors");
     await page.locator(".project-button").click();
     await check("projects");
@@ -775,23 +796,72 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Embed", exact: true }).click();
     await check("embed code");
     await page.keyboard.press("Escape");
-    await turnTo("Look");
+    await kept(page);
+
+    await page.setViewportSize(sizes.phone);
+    await openEditor(page);
+    await names(page).nth(1).click();
+    await check("a question on a phone");
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await check("settings on a phone");
+    await turnTo("Test");
+    await check("test orders on a phone");
+    expect(found).toEqual([]);
+  });
+
+  test(`can be read in every look in ${theme}`, async ({ page, context }) => {
+    test.setTimeout(180_000);
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    const found: string[] = [];
+    const press = (name: string) => panel(page).getByText(name, { exact: true }).click();
+
+    await openEditor(page);
+    await page.getByRole("tab", { name: "Look", exact: true }).click();
     for (const look of ["Like the page", "Classic", "Counter", "Night", "Poster", "Sketch"]) {
-      await panel(page).getByText(look, { exact: true }).click();
-      for (const ground of ["White", "Dark", "Yellow"]) {
-        await panel(page).getByText(ground, { exact: true }).click();
-        await check(`${look} on ${ground.toLowerCase()}`, ".sheet");
+      await press(look);
+      for (const [ground, ...colours] of [
+        ["White", "rgb(255 255 255)", "rgb(42 35 80)"],
+        ["Dark", "rgb(38 34 53)", "rgb(196 231 184)"],
+        ["Yellow", "rgb(255 210 63)", "rgb(42 35 80)"],
+      ]) {
+        await press(ground);
+        if (look === "Like the page") expect(await dress(page.locator(".canvas")), ground).toEqual(colours);
+        found.push(...(await faults(page, `${look} on ${ground}`, ".sheet")));
       }
     }
+    await picture(page, `app-${theme}-sketch-on-yellow`);
+    await press("Night");
+    await picture(page, `app-${theme}-night-on-yellow`);
+    await press("Counter");
+    await press("Dark");
+    await picture(page, `app-${theme}-counter-on-dark`);
+
+    await press("Like the page");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download HTML" }).click()]);
+    const { site } = await elsewhere(context, await textOf(download));
+    await site.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    found.push(...(await faults(site, "the exported page")));
 
     await page.goto("/");
     await settle(page);
-    for (const shop of ["After Dark Inflatables", "Wobbly Towers"]) {
+    for (const [shop, ...colours] of [
+      ["After Dark Inflatables", "rgb(12 21 19)", "rgb(200 240 75)"],
+      ["Wobbly Towers", "rgb(255 216 74)", "rgb(184 16 74)"],
+      ["Bounce & Sons", "rgb(255 255 255)", "rgb(11 95 165)"],
+    ]) {
       await page.getByRole("tab", { name: shop }).click();
-      await check(shop);
+      expect(await dress(page.locator(".site-calculator")), shop).toEqual(colours);
+      found.push(...(await faults(page, shop)));
     }
     await page.getByRole("textbox", { name: "Write it your way" }).fill("rate * roundup(childen / 12)");
-    await check("a mistake on the home page");
-    expect([...found]).toEqual([]);
+    found.push(...(await faults(page, "a mistake on the home page")));
+
+    await page.goto("/guide/");
+    await settle(page);
+    await page.locator("#formulas").getByLabel("Write one yourself").fill("gusts * 2");
+    await page.locator("#conditions").getByText("Pirate ship").click();
+    await page.locator("#conditions").getByRole("switch", { name: "Delivery" }).click();
+    found.push(...(await faults(page, "the manual in use")));
+    expect(found).toEqual([]);
   });
 }

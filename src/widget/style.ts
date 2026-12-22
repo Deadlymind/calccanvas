@@ -9,6 +9,7 @@ const frame = `
 :host { display: block; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.feeler { position: absolute; visibility: hidden; transition: color 1ms; }
 .calc {
   --round: var(--calc-radius, .5em);
   --line: color-mix(in srgb, currentColor 20%, transparent);
@@ -63,8 +64,8 @@ input[type=range]::-moz-range-thumb { width: var(--thumb); height: var(--thumb);
 .sign { display: inline-grid; width: 1.125em; height: 1.125em; flex: none; }
 .sign svg { width: 100%; height: 100%; }
 
-.switch { appearance: none; display: block; position: relative; width: 3em; height: 1.75em; border: 1px solid var(--edge); border-radius: 1em; background: var(--soft); cursor: pointer; transition: background-color .16s; }
-.switch::before { content: ""; position: absolute; inset-block-start: 50%; inset-inline-start: .2em; width: 1.25em; height: 1.25em; border-radius: 50%; background: currentColor; translate: 0 -50%; transition: inset-inline-start .16s; }
+.switch { appearance: none; display: block; position: relative; width: 3em; height: 1.75em; border: 1px solid var(--edge); border-radius: 1em; background: var(--soft); cursor: pointer; }
+.switch::before { content: ""; position: absolute; inset-block-start: 50%; inset-inline-start: .2em; width: 1.25em; height: 1.25em; border-radius: 50%; background: currentColor; translate: 0 -50%; }
 .switch:checked { background: var(--accent); border-color: var(--accent); }
 .switch:checked::before { inset-inline-start: calc(100% - 1.45em); background: var(--on-accent); }
 
@@ -147,6 +148,7 @@ table { width: 100%; border-collapse: collapse; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .line { animation: arrive .18s ease-out; }
+  .switch, .switch::before { transition: background-color .16s, inset-inline-start .16s; }
   @keyframes arrive { from { opacity: 0; translate: 0 -.4em; } }
 }
 @media print {
