@@ -9,8 +9,10 @@ const seen = (text: string): string => text.replace(/\p{Cf}/gu, "");
 /**
  * The green window of the till. Every digit stands in a cell of its own, so
  * the total keeps still while it changes, and only the digits that change move.
+ * Displays that are compared get the same `room`, as many signs as the longest
+ * of them has, and with it digits of the same size.
  */
-export function Display({ label, total, className = "" }: { label: string; total: string; className?: string }) {
+export function Display({ label, total, room = 0, className = "" }: { label: string; total: string; room?: number; className?: string }) {
   const found = number.exec(total);
   const digits = [...seen(found?.[0] ?? "")];
   const [before, after] = found ? [total.slice(0, found.index), total.slice(found.index + found[0].length)] : ["", total];
@@ -20,7 +22,7 @@ export function Display({ label, total, className = "" }: { label: string; total
         {label}
       </span>
       <output className="aloud">{`${label}: ${total}`}</output>
-      <span className="display-sum" aria-hidden="true" style={{ "--signs": [...seen(total)].length } as CSSProperties}>
+      <span className="display-sum" aria-hidden="true" style={{ "--signs": Math.max(room, [...seen(total)].length) } as CSSProperties}>
         {seen(before) ? <span className="sign">{before}</span> : null}
         {digits.length ? (
           <span className="display-number" dir="ltr">

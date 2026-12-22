@@ -21,6 +21,8 @@ export function Volume() {
     return quotes.moneyOf(config.currency, config.locale)(quotes.open(config, { pieces }, 0).quote().total);
   };
   const { currency, locale } = sample(language, {});
+  const [whole, above] = [totalOf(false), totalOf(true)];
+  const room = Math.max(whole.length, above.length);
   return (
     <div className="bench enamel" data-user-content="">
       <div className="bench-head">
@@ -30,8 +32,8 @@ export function Volume() {
       <Fader id={id} value={pieces} min={shirts.min} max={shirts.max} onChange={setPieces} />
       <Stairs question={{ ...shirts, step: 1, above: false }} quantity={pieces} currency={currency} locale={locale} />
       <div className="bench-pair">
-        <Display label={t("Every piece at the price of its step")} total={totalOf(false)} />
-        <Display label={t("Only pieces above a step at its price")} total={totalOf(true)} />
+        <Display label={t("Every piece at the price of its step")} total={whole} room={room} />
+        <Display label={t("Only pieces above a step at its price")} total={above} room={room} />
       </div>
     </div>
   );

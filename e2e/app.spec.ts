@@ -19,7 +19,9 @@ async function openEditor(page: Page, address = "/editor/"): Promise<void> {
 /** A picture of the page once everything on it has come to rest. */
 async function picture(page: Page, name: string, whole = false): Promise<void> {
   await page.evaluate(async () => {
-    const moving = document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY);
+    // The calculator lives in a part of its own, which the document does not look into.
+    const places = [document, ...[...document.querySelectorAll("*")].flatMap((node) => node.shadowRoot ?? [])];
+    const moving = places.flatMap((place) => place.getAnimations()).filter((one) => one.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY);
     await Promise.race([Promise.all(moving.map((one) => one.finished.catch(() => undefined))), new Promise((done) => setTimeout(done, 2000))]);
   });
   await shoot(page, name, whole);
