@@ -52,24 +52,43 @@ export function examine(use: Use, config: Config): Problem | undefined {
     const guess = nearest(name, names);
     return guess ? wrong("There is no answer called “{name}”. Did you mean “{guess}”?", place, { name, guess }) : wrong("There is no answer called “{name}”.", place, { name });
   };
-  const amount = (part: Node): "number" => {
-    const sort = look(part);
-    if (sort === "number" || sort === "truth") return "number";
-    if (sort === "date") {
-      const name = part.type === "name" ? part.name : "date";
-      throw wrong("“{name}” is a date, not a number. Use weekend({name}), weekday({name}), month({name}) or daysuntil({name}).", part, { name });
+  const sorts = new Map<Node, Sort>();
+  /** What a part is. Each one is looked at once, however many others ask about it. */
+  const look = (part: Node): Sort => {
+    const sort = sorts.get(part) ?? sortOf(part);
+    sorts.set(part, sort);
+    return sort;
+  };
+  /** What a part can turn out to be: both ends of an "if", or the part itself. */
+  const ends = (part: Node): Node[] => {
+    look(part);
+    if (part.type === "group") return ends(part.inner);
+    return part.type === "call" && part.name === "if" ? [...ends(part.args[1]), ...ends(part.args[2])] : [part];
+  };
+  const amount = (whole: Node): "number" => {
+    for (const part of ends(whole)) {
+      const sort = look(part);
+      if (sort === "number" || sort === "truth") continue;
+      if (sort === "date") {
+        const name = part.type === "name" ? part.name : "date";
+        throw wrong("“{name}” is a date, not a number. Use weekend({name}), weekday({name}), month({name}) or daysuntil({name}).", part, { name });
+      }
+      if ("choice" in sort) throw wrong("“{name}” is a choice, not a number. Use price({name}) for what it costs.", part, { name: sort.choice.key });
+      throw wrong("“{text}” is a word, not a number.", part, { text: sort.text });
     }
-    if ("choice" in sort) throw wrong("“{name}” is a choice, not a number. Use price({name}) for what it costs.", part, { name: sort.choice.key });
-    throw wrong("“{text}” is a word, not a number.", part, { text: sort.text });
+    return "number";
   };
   const compare = (part: Node & { type: "pair" }): "truth" => {
-    const [left, right] = [look(part.left), look(part.right)];
+    for (const left of ends(part.left)) for (const right of ends(part.right)) match(part, look(left), look(right));
+    return "truth";
+  };
+  const match = (part: Node & { type: "pair" }, left: Sort, right: Sort): void => {
     const plain = (sort: Sort) => sort === "number" || sort === "truth";
-    if (plain(left) && plain(right)) return "truth";
+    if (plain(left) && plain(right)) return;
     const word = typeof left === "object" && "text" in left ? left.text : typeof right === "object" && "text" in right ? right.text : undefined;
     const choice = typeof left === "object" && "choice" in left ? left.choice : typeof right === "object" && "choice" in right ? right.choice : undefined;
     if (left === "date" || right === "date") {
-      if (left === right || (word !== undefined && formula.dayOf(word) !== undefined)) return "truth";
+      if (left === right || (word !== undefined && formula.dayOf(word) !== undefined)) return;
       throw wrong("Compare a date with another date, written like “2027-06-30”.", part);
     }
     if (choice && word === undefined && !(typeof left === "object" && typeof right === "object")) throw wrong("“{name}” is a choice. Compare it with one of its options: {options}.", part, { name: choice.key, options: optionsOf(choice) });
@@ -77,9 +96,8 @@ export function examine(use: Use, config: Config): Problem | undefined {
     if (part.sign !== "=" && part.sign !== "!=") throw wrong("A choice can only be compared with = or !=.", part);
     if (choice && word !== undefined && !choice.options.some((option) => [option.key, option.name].some((one) => one.trim().toLowerCase() === word.trim().toLowerCase())))
       throw wrong("“{name}” has no option called “{option}”. It has: {options}.", part, { name: choice.key, option: word, options: optionsOf(choice) });
-    return "truth";
   };
-  const look = (part: Node): Sort => {
+  const sortOf = (part: Node): Sort => {
     switch (part.type) {
       case "number":
         return "number";
@@ -108,8 +126,8 @@ export function examine(use: Use, config: Config): Problem | undefined {
         const { name, args } = part;
         if (name === "if") {
           look(args[0]);
-          const [yes, no] = [look(args[1]), look(args[2])];
-          return yes === no ? yes : yes === "truth" ? no : yes;
+          look(args[2]);
+          return look(args[1]);
         }
         if (name === "price") {
           const [target] = args;
@@ -118,8 +136,8 @@ export function examine(use: Use, config: Config): Problem | undefined {
           return "number";
         }
         if (Object.hasOwn({ weekend: 1, weekday: 1, month: 1, daysuntil: 1 }, name)) {
-          const sort = look(args[0]);
-          if (sort !== "date" && !(typeof sort === "object" && "text" in sort && formula.dayOf(sort.text) !== undefined)) throw wrong("“{name}” needs a date, for example the answer to a date question.", part, { name });
+          for (const sort of ends(args[0]).map(look))
+            if (sort !== "date" && !(typeof sort === "object" && "text" in sort && formula.dayOf(sort.text) !== undefined)) throw wrong("“{name}” needs a date, for example the answer to a date question.", part, { name });
           return name === "weekend" ? "truth" : "number";
         }
         for (const one of args) amount(one);
@@ -141,9 +159,12 @@ export function examine(use: Use, config: Config): Problem | undefined {
   };
   try {
     const { node } = quotes.parsed(source);
-    const sort = look(node);
-    if (wants === "amount" && sort === "truth") throw wrong("This gives yes or no, not an amount. Write what it costs: if(…, 50, 0).", node);
-    if (wants === "amount" && sort !== "number") amount(node);
+    look(node);
+    if (wants === "amount") {
+      amount(node);
+      const answer = ends(node).find((part) => look(part) === "truth");
+      if (answer) throw wrong("This gives yes or no, not an amount. Write what it costs: if(…, 50, 0).", answer);
+    }
     return undefined;
   } catch (error) {
     const { message, values, at, to } = error as Slip;

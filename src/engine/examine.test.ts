@@ -24,6 +24,15 @@ it("finds mistakes in parts that are not in use yet", () => {
   expect(problemsOf(castle)).toEqual([]);
 });
 
+it("looks at both ends of an if", () => {
+  expect(check("if(hours > 3, 5, weekend)")).toBe("This gives yes or no, not an amount. Write what it costs: if(…, 50, 0).");
+  expect(check("2 * if(weekend, hours, castle)")).toBe("“castle” is a choice, not a number. Use price(castle) for what it costs.");
+  expect(check("weekday(if(piano, day, rooms))", move)).toBe("“weekday” needs a date, for example the answer to a date question.");
+  expect(check('if(weekend, 4, "dragon") = castle', castle, "condition")).toBe("“castle” is a choice. Compare it with one of its options: “classic”, “dragon”, “pirate”.");
+  expect(check('if(weekend, "classic", "dragon") = castle', castle, "condition")).toBeUndefined();
+  expect(check("if(weekend, if(hours > 3, 5, 1), hours * 2)")).toBeUndefined();
+});
+
 it("finds formulas that wait for each other", () => {
   const round = { ...castle, questions: castle.questions.map((question) => (question.key === "hours" ? { ...question, formula: "price(popcorn)" } : question.key === "popcorn" ? { ...question, formula: "1 + price(hours)" } : question)) };
   expect(problemsOf(round).map(({ where, values }) => [where, values.path])).toEqual([["popcorn.formula", "hours → popcorn → hours"]]);

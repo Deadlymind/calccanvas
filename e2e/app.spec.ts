@@ -22,7 +22,11 @@ async function kept(page: Page): Promise<void> {
   await expect(page.locator(".saved")).toHaveText("Saved in this browser");
 }
 async function choose(page: Page, name: string, file: { name: string; text: string }): Promise<void> {
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press(name)]);
+  const opened = page.waitForEvent("filechooser");
+  // A key is pressed without a wait, and that can be before the browser knows that the dialog is answered from here.
+  await page.evaluate(() => undefined);
+  await page.keyboard.press(name);
+  const chooser = await opened;
   await chooser.setFiles({ name: file.name, mimeType: "application/json", buffer: Buffer.from(file.text) });
 }
 /** Makes words as long as they can get in other languages, by almost half. */
