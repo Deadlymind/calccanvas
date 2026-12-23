@@ -81,6 +81,19 @@
     width: 1px;
     clip-path: inset(50%);
   }
+  /* Beside a long word it keeps its picture. */
+  .workspace-top .project-button {
+    min-width: 44px;
+  }
+}
+@container top (max-width: 330px) {
+  .workspace-top .workspace-tools {
+    gap: 0;
+  }
+  .workspace-tools .view-button {
+    gap: 5px;
+    padding-inline: 4px;
+  }
 }
 :is(.project-button, .view-button, .workspace-tools .icon-button):hover:not(:disabled, [aria-pressed="true"]) {
   background: color-mix(in srgb, var(--ink) 9%, transparent);

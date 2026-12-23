@@ -25,9 +25,15 @@ It is one of the free [Loadout](https://deadlymind.com/en/loadout) apps.
 
 Twenty languages, light and dark, on phones too.
 
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and this new one. The button in the header changes between them, and a cookie remembers the choice. The branch `new-design` holds the finished state of the new design, [`main`](https://github.com/Deadlymind/calccanvas/tree/main) the classic one. `.github/workflows/publish.yml` on `main` builds both and publishes them together, and `src/design/` explains how the change works.
+
+The classic design keeps no projects in the browser. The files it saves open here. A calculator on another website needs neither of the two: all of it is in the code.
+
 ## Privacy
 
-Everything happens in the browser. Projects are kept in its storage, and the privacy page says how many there are and clears them. An exported calculator loads nothing, sets no cookies and reports nothing back. It can only send something if you switch requests on, and then it goes to your address when a visitor presses the button.
+Everything happens in the browser. Projects are kept in its storage, and the privacy page says how many there are and clears them. The one cookie there is remembers the design if you change it. An exported calculator loads nothing, sets no cookies and reports nothing back. It can only send something if you switch requests on, and then it goes to your address when a visitor presses the button.
 
 Exported files contain your prices and formulas in plain view, as any calculator on a web page does.
 
@@ -55,4 +61,4 @@ npm run check    # lint, types, unit tests and a production build
 npm run e2e      # browser tests against the built site
 ```
 
-`npm run build` writes the site to `out/`. A push to `main` checks it and publishes it.
+`npm run build` writes the site to `out/`. A push to `main` builds both designs, tries them in a browser and publishes them.

@@ -90,7 +90,7 @@ export function Machine({ tab: wanted, open, onTab, onDownload, onEmbed, onSaveB
             {t("Some answers have no price")}
           </button>
         ) : null}
-        <Display label={lost ? t("No price for these answers") : wordsOf().total} total={written.total} />
+        <Display label={lost ? t("No price for these answers") : wordsOf().total} brief={t("Total")} total={written.total} />
         {/* The second click of a double click is no second file. */}
         <button type="button" className="key machine-download" data-tone="action" onClick={(event) => event.detail < 2 && onDownload()}>
           <Download size={20} aria-hidden="true" />

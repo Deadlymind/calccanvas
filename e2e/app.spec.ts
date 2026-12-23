@@ -1,6 +1,7 @@
 // The journeys of this app: the till on the home page, writing a calculator,
 // and what comes out of it. Every total is worked out by hand here.
 import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { type BrowserContext, type Download, expect, type Locator, type Page, test } from "@playwright/test";
 import { overflow, report, settle, shoot, sizes, watch } from "./site";
@@ -202,6 +203,16 @@ test.describe("the till", () => {
     await page.keyboard.press("ArrowLeft");
     await expect(page.getByRole("tab", { name: "Popcorn machine" })).toBeFocused();
     await expect(page.getByLabel("Write it your way")).toHaveValue("30 + rate * children");
+  });
+
+  test("says on the first screen of a phone what it is for", async ({ page }) => {
+    // As much as a browser leaves of the screen between its two bars.
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto("/");
+    await settle(page, 1300);
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText("Build a price calculator for your website");
+    for (const one of [title, page.locator(".till .display"), page.getByRole("link", { name: "Build your own calculator" })]) await expect(one).toBeInViewport({ ratio: 1 });
   });
 
   test("takes the nearest number when one is typed that does not fit", async ({ page }) => {
@@ -859,6 +870,47 @@ test.describe("what comes out", () => {
     expect(problems).toEqual([]);
   });
 
+  test("works from a file alone, without a connection and with the keys only", async ({ page, context }) => {
+    await openEditor(page);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download HTML" }).click()]);
+    const file = test.info().outputPath("castle.html");
+    await download.saveAs(file);
+    const address = pathToFileURL(file).href;
+    const site = await context.newPage();
+    const problems = watch(site);
+    const asked: string[] = [];
+    site.on("request", (request) => asked.push(request.url()));
+    await context.setOffline(true);
+    await site.goto(address);
+    const total = site.locator(".total-sum");
+    await expect(total).toHaveText("£341.28");
+    // What a screen reader says on the way, and what each key does to the total.
+    for (const [key, role, name, sum] of [
+      ["Tab", "radio", /^Dragon slide\s*£140\.00$/, "£341.28"],
+      ["ArrowRight", "radio", /^Pirate ship\s*£165\.00$/, "£371.28"],
+      ["Tab", "slider", "Hours", "£371.28"],
+      ["ArrowRight", "slider", "Hours", "£389.28"],
+      ["Tab", "spinbutton", "Hours, as a number", "£389.28"],
+      ["Tab", "button", "Children: one less", "£389.28"],
+      ["Enter", "button", "Children: one less", "£388.32"],
+      ["Tab", "spinbutton", "Children", "£388.32"],
+      ["Tab", "button", "Children: one more", "£388.32"],
+      ["Tab", "switch", "Popcorn machine", "£388.32"],
+      ["Space", "switch", "Popcorn machine", "£336.00"],
+      ["Tab", "switch", "Generator", "£336.00"],
+      ["Space", "switch", "Generator", "£390.00"],
+      ["Tab", "switch", "On a weekend", "£390.00"],
+      ["Space", "switch", "On a weekend", "£325.00"],
+    ] as const) {
+      await site.keyboard.press(key);
+      await expect(site.getByRole(role, { name, exact: true }), `${key} leads to ${name}`).toBeFocused();
+      await expect(total).toHaveText(sum);
+    }
+    await expect(site.locator(".spoken")).toHaveText("Estimated total: £325.00");
+    expect(asked.filter((one) => !one.startsWith("data:"))).toEqual([address]);
+    expect(problems).toEqual([]);
+  });
+
   test("counts while a button is held, follows the night and keeps its buttons in reach", async ({ page, context }) => {
     await openEditor(page);
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download HTML" }).click()]);
@@ -922,12 +974,13 @@ test.describe("what comes out", () => {
     await expect.poll(() => dress(pasted)).toEqual(["rgb(255 253 245)", "rgb(11 95 165)"]);
     expect(slow.problems).toEqual([]);
 
-    // The same code twice on a page: each counts by itself. In a part that scrolls, nothing reaches out of there.
+    // The same code twice on a page, once in a narrow column: each counts by itself. In a part that scrolls, nothing reaches out of there.
     const box = `<main>${await code.inputValue()}</main>`;
-    const boxed = await elsewhere(context, `<!doctype html><style>body{margin:0}main{height:300px;overflow:auto}</style>${box}${box}`);
+    const boxed = await elsewhere(context, `<!doctype html><style>body{margin:0}main{height:300px;overflow:auto}main:first-of-type{width:280px}</style>${box}${box}`);
     await boxed.site.getByRole("button", { name: "Children: one more" }).last().click();
     await expect(boxed.site.locator(".total-sum")).toHaveText(["£341.28", "£342.24"]);
     expect(await boxed.site.evaluate(() => [document.documentElement.scrollHeight <= innerHeight, (document.querySelector("main")?.scrollHeight ?? 0) > 600])).toEqual([true, true]);
+    expect(await boxed.site.locator("main").evaluateAll((parts) => parts.map((part) => part.scrollWidth - part.clientWidth))).toEqual([0, 0]);
     expect(boxed.problems).toEqual([]);
 
     await dialog.getByText("Sealed frame").click();
@@ -1203,6 +1256,14 @@ test("keeps the words on the tabs of a phone whole in a long language", async ({
     });
   });
   expect(lines).toEqual([1, 1, 1, 1, 1]);
+  // Above the calculator, the key for the projects keeps its picture beside the long word for the preview.
+  expect(await page.locator(".project-button").evaluate((key) => Math.round(key.getBoundingClientRect().width))).toBeGreaterThanOrEqual(44);
+  expect(await page.locator(".view-button").evaluate((key) => key.scrollWidth - key.clientWidth)).toBeLessThanOrEqual(0);
+  // The label of the small display is a short word there, not a long one that is cut off.
+  expect(await page.locator(".machine-foot .display-label").evaluateAll((labels) => labels.map((label) => [label.checkVisibility(), label.scrollWidth <= label.clientWidth]))).toEqual([
+    [false, true],
+    [true, true],
+  ]);
   expect(await overflow(page)).toEqual([]);
 });
 

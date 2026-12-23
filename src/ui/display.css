@@ -22,6 +22,17 @@
   margin-block-start: 4px;
   text-wrap: balance;
 }
+.display-label[data-brief] {
+  display: none;
+}
+@container (max-width: 180px) {
+  .display-label:has(+ [data-brief]) {
+    display: none;
+  }
+  .display-label[data-brief] {
+    display: block;
+  }
+}
 .display-sum {
   display: flex;
   justify-content: flex-end;
