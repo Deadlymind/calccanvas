@@ -3,7 +3,14 @@
   min-height: 52px;
   padding: 0;
 }
+/* A long name stands above its keys where both have no room side by side. */
 .steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.steps-keys {
   display: flex;
   align-items: center;
   gap: 14px;

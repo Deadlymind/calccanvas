@@ -1,5 +1,5 @@
 "use client";
-import { Copy, Minus, Plus, RotateCcw } from "lucide-react";
+import { Copy, RotateCcw } from "lucide-react";
 import { type CSSProperties, type ReactNode, useId } from "react";
 import { handOver } from "@/editor/handover";
 import { math, quotes, today } from "@/engine/kit";
@@ -9,10 +9,10 @@ import { AmountField } from "@/ui/AmountField";
 import { signOf } from "@/ui/amount";
 import { Display } from "@/ui/Display";
 import { Fader } from "@/ui/Fader";
+import { StepKey } from "@/ui/Steps";
 import { useLocale } from "@/use-locale";
 import { wordsOf } from "@/widget/words";
 import { type Shop, useShop } from "./shop";
-import "@/ui/steps.css";
 import "./till.css";
 
 const question = ({ config }: Shop, key: string) => {
@@ -95,13 +95,9 @@ function Children() {
     <div className="till-control">
       <fieldset className="till-steps">
         <legend>{about.name}</legend>
-        <button type="button" className="key round-key" aria-label={t("{name}: one less", { name: about.name })} disabled={count <= about.min} onClick={() => move(-1)}>
-          <Minus size={24} strokeWidth={2.5} aria-hidden="true" />
-        </button>
+        <StepKey name={about.name} ends={count <= about.min} onPress={() => move(-1)} />
         <NumberWindow name="children" />
-        <button type="button" className="key round-key" aria-label={t("{name}: one more", { name: about.name })} disabled={count >= about.max} onClick={() => move(1)}>
-          <Plus size={24} strokeWidth={2.5} aria-hidden="true" />
-        </button>
+        <StepKey name={about.name} more ends={count >= about.max} onPress={() => move(1)} />
       </fieldset>
       <p className="till-help">{about.help}</p>
     </div>
