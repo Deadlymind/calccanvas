@@ -1,0 +1,70 @@
+.site-stage:has(.cc-example) {
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: auto;
+}
+.cc-example {
+  position: relative;
+  width: 84%;
+  padding: 3.5%;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px #1e174a26;
+  font-size: clamp(10px, 2.25cqi, 14px);
+  line-height: 1.45;
+  color: #252526;
+  overflow-wrap: anywhere;
+}
+.cc-example strong {
+  display: block;
+  border-top: 0.25em solid #904b32;
+  padding-top: 0.3em;
+  font: 500 1.75em/1.3 Georgia, serif;
+}
+.cc-example > span {
+  display: block;
+  color: #69696c;
+  margin-block: 0.35em 0.75em;
+}
+.cc-example > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.6em;
+  border-top: 1px solid #e8e6e5;
+  padding-block: 0.65em;
+}
+.cc-example > div:last-child {
+  font-size: 1.15em;
+  font-weight: 600;
+  border: 0;
+  padding-inline: 0.8em;
+  background: #f5f0ee;
+  border-radius: 0.5em;
+}
+.cc-example div > i,
+.cc-example small {
+  grid-column: 1 / -1;
+  border-radius: 0.4em;
+  background: #f4f3f3;
+}
+.cc-example small {
+  padding: 0.35em 0.6em;
+}
+.cc-example i i {
+  display: block;
+  position: relative;
+  border-radius: inherit;
+  height: 0.34em;
+  background: #904b32;
+}
+.cc-example i i::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -0.35em;
+  top: -0.2em;
+  width: 0.74em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: inherit;
+}

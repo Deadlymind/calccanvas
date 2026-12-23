@@ -1,32 +1,27 @@
-import type { Metadata, Viewport } from "next";
-import { Lexend } from "next/font/google";
-import type { ReactNode } from "react";
-import { Arrive } from "@/kit/Arrive";
 import { LanguageRuntime } from "./language";
-import { metaOf, site } from "./meta";
-import { Shell } from "./shell";
+import type { Metadata } from "next";
+import "@fontsource-variable/dm-sans/index.css";
+import "@fontsource-variable/space-grotesk/index.css";
 import "./globals.css";
-
-const lexend = Lexend({ subsets: ["latin"], display: "swap", variable: "--font-lexend" });
-
+import { product as p } from "./product";
+import { Shell } from "./chrome";
 export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
-  ...metaOf("/"),
-  applicationName: site.name,
-  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }], apple: "/icons/apple.png" },
+  metadataBase: new URL(p.url),
+  title: p.name + " — " + p.headline.replace(/\.$/, ""),
+  description: p.guide,
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: p.name,
+    description: p.headline,
+    url: p.url,
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e6e3f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#16122e" },
-  ],
-};
-
-export default function Layout({ children }: { children: ReactNode }) {
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={lexend.variable} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body>
-        <Arrive />
         <Shell>{children}</Shell>
         <LanguageRuntime />
       </body>

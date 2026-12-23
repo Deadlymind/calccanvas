@@ -1,25 +1,21 @@
-import { Menu } from "@/home/Menu";
-import { Rules } from "@/home/Rules";
-import { Sites } from "@/home/Sites";
-import { ShopProvider } from "@/home/shop";
-import { Till } from "@/home/Till";
-
-export default function Home() {
+import { Home } from "./pages";
+import { product as p } from "./product";
+export default function Page() {
   return (
     <>
-      <ShopProvider>
-        <div className="wide">
-          <Till>
-            <div className="till-intro">
-              <h1>Let your website do the sums</h1>
-              <p>Build a price calculator by clicking on it, then paste it into any page. Your visitors choose, the total follows, and nobody has to write back for a quote.</p>
-            </div>
-          </Till>
-        </div>
-        <Sites />
-        <Rules />
-      </ShopProvider>
-      <Menu />
+      <script type="application/ld+json">
+        {JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: p.name,
+          url: p.url,
+          description: p.headline,
+          applicationCategory: "UtilitiesApplication",
+          operatingSystem: "Any",
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        })}
+      </script>
+      <Home />
     </>
   );
 }
