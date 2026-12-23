@@ -386,6 +386,12 @@
     padding: 11px;
   }
 }
+@media (max-width: 340px) {
+  .calccanvas .cc-trigger {
+    gap: 7px;
+    padding-inline: 10px;
+  }
+}
 @container (max-width: 330px) {
   .calccanvas .cc-file {
     grid-template-columns: repeat(2, minmax(0, 1fr));
