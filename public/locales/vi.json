@@ -221,7 +221,7 @@
   "The subtotal includes the base fee and all selected items. Once it reaches the threshold, the discount applies to the full subtotal. Tax is calculated after the discount. The deposit percentage determines how much is due up front and how much remains. Set a percentage to zero to turn it off.": "Tổng tạm tính bao gồm phí cơ bản và các hạng mục đã chọn. Khi đạt ngưỡng, toàn bộ số tiền tạm tính được giảm theo tỷ lệ đã đặt. Thuế được tính sau khi giảm giá. Tỷ lệ đặt cọc cho biết số tiền cần trả trước và số tiền còn lại. Để tắt giảm giá, thuế hoặc đặt cọc, hãy đặt tỷ lệ tương ứng về 0.",
   "This browser remembers your language and theme. Clear site data to remove saved preferences and local drafts.": "Trình duyệt này ghi nhớ ngôn ngữ và giao diện bạn chọn. Xóa dữ liệu trang web để xóa các tùy chọn và bản nháp đã lưu trên thiết bị.",
   "This estimate covers the cost of building the website. Hosting is billed separately.": "Chi phí dự kiến này chỉ bao gồm việc xây dựng trang web. Phí lưu trữ web được tính riêng.",
-  "Toggle theme": "Đổi giao diện",
+  "Toggle theme": "Đổi chế độ sáng tối",
   "Training hours": "Số giờ đào tạo",
   "Try again": "Thử lại",
   "Try again, or reopen it with a smaller file.": "Thử lại hoặc mở tệp nhỏ hơn.",
