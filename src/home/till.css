@@ -474,3 +474,16 @@
     padding-inline-end: 0;
   }
 }
+/* The smallest phones: both keys share the line, whatever they are called. */
+@media (max-width: 350px) {
+  .till-small {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .till-small .key {
+    padding-inline: 0.5em;
+    font-size: 0.9375rem;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+}

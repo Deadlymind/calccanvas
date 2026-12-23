@@ -70,3 +70,15 @@
     position: static;
   }
 }
+/* The smallest phones: a long name takes two lines beside its price. */
+@media (max-width: 420px) {
+  .menu-board :is(a, .menu-free) {
+    grid-template-columns: minmax(0, auto) minmax(10px, 1fr) auto;
+    column-gap: 10px;
+  }
+}
+@media (max-width: 350px) {
+  html:not([lang="en"]) :is(.menu-name, .menu-price) {
+    font-size: 1.0625rem;
+  }
+}

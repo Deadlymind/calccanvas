@@ -247,6 +247,13 @@
   .machine-download {
     max-width: 134px;
   }
+  html:not([lang="en"]) .machine-foot .machine-download {
+    gap: 6px;
+    padding-inline: 8px;
+    font-size: 0.875rem;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
   .machine-embed {
     width: 46px;
   }

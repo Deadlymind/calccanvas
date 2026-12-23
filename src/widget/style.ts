@@ -87,7 +87,8 @@ option { color: CanvasText; background: Canvas; }
 .card input { position: absolute; inset-block-end: .9em; inset-inline-end: .75em; width: 1.2em; height: 1.2em; accent-color: var(--accent); cursor: pointer; }
 .picture { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; margin-block-end: .35em; }
 .picture img { width: 100%; height: 100%; object-fit: contain; }
-.card-name { font-weight: 600; }
+.card-name { font-weight: 600; hyphens: auto; }
+@container calc (max-width: 20.5em) { .card-name { font-size: .9375em; } }
 .card-price { margin-block-start: auto; padding-inline-end: 1.75em; font-variant-numeric: lining-nums tabular-nums; }
 .card-price:empty { display: none; }
 .card-name:has(+ :empty) { padding-inline-end: 1.75em; margin-block-end: auto; }
