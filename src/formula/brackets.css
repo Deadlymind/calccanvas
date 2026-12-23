@@ -1,8 +1,15 @@
 /* A formula with a bracket under every step */
 .brackets {
+  position: relative;
   container-type: inline-size;
-  overflow-x: auto;
+  /* A new answer is larger for a moment. That needs room, and no scroll bar. */
+  overflow: auto hidden;
+  padding-block-end: 8px;
   scrollbar-width: thin;
+  scrollbar-color: #7f76ad transparent;
+}
+.brackets .aloud {
+  inset-block-start: 0;
 }
 .brackets-grid {
   display: inline-grid;

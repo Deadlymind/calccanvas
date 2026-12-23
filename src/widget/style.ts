@@ -11,6 +11,9 @@ const frame = `
 [hidden] { display: none !important; }
 .feeler { position: absolute; visibility: hidden; transition: color 1ms; }
 .calc {
+  /* What is only read aloud stays inside, also where the page around it scrolls. And nothing in here lies on top of that page. */
+  position: relative;
+  isolation: isolate;
   --round: var(--calc-radius, .5em);
   --line: color-mix(in srgb, currentColor 20%, transparent);
   --edge: color-mix(in srgb, currentColor 58%, transparent);

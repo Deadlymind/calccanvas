@@ -190,6 +190,14 @@ test.describe("the till", () => {
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
     await expect(display(page)).toHaveText(says("£388.32"));
+    // Four children are the fewest. The key rests then, and the keyboard stays where it is.
+    for (let presses = 0; presses < 16; presses += 1) await page.keyboard.press("Enter");
+    await expect(display(page)).toHaveText(says("£333.84"));
+    const fewer = page.getByRole("button", { name: "Children: one less" }).first();
+    await expect(fewer).toBeFocused();
+    await expect(fewer).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Children, as a number").first()).toBeFocused();
     await page.getByRole("tab", { name: "Helpers" }).focus();
     await page.keyboard.press("ArrowLeft");
     await expect(page.getByRole("tab", { name: "Popcorn machine" })).toBeFocused();
@@ -914,6 +922,12 @@ test.describe("what comes out", () => {
     await expect.poll(() => dress(pasted)).toEqual(["rgb(255 253 245)", "rgb(11 95 165)"]);
     expect(slow.problems).toEqual([]);
 
+    // In a part of a page that scrolls by itself, nothing of it reaches out of there.
+    const boxed = await elsewhere(context, `<!doctype html><style>body{margin:0}main{height:300px;overflow:auto}</style><main>${await code.inputValue()}</main>`);
+    await expect(boxed.site.locator(".total-sum")).toHaveText("£341.28");
+    expect(await boxed.site.evaluate(() => [document.documentElement.scrollHeight <= innerHeight, (document.querySelector("main")?.scrollHeight ?? 0) > 600])).toEqual([true, true]);
+    expect(boxed.problems).toEqual([]);
+
     await dialog.getByText("Sealed frame").click();
     const framed = await elsewhere(context, `<body style="margin:0;width:900px">${await code.inputValue()}</body>`);
     const inside = framed.site.frameLocator("iframe");
@@ -1171,6 +1185,39 @@ for (const [width, height] of [
   });
 }
 
+test("ends with its last line, and scrolls only where there is more to see", async ({ page }) => {
+  // The browser of these tests hides its scroll bars. On Windows one takes 15 px beside every page.
+  for (const [width, height] of [
+    [1265, 720],
+    [1351, 768],
+    [1009, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const route of ["/", "/guide/", "/faq/", "/privacy/", "/editor/"]) {
+      if (route === "/editor/") await openEditor(page);
+      else await page.goto(route);
+      await settle(page);
+      const found = await page.evaluate(() => {
+        const needless: string[] = [];
+        const visit = (root: ParentNode) => {
+          for (const node of root.querySelectorAll("*")) {
+            const { overflowX, overflowY } = getComputedStyle(node);
+            const [down, across] = [node.scrollHeight - node.clientHeight, node.scrollWidth - node.clientWidth];
+            const rolls = (value: string) => value === "auto" || value === "scroll";
+            if (node.clientWidth > 1 && ((rolls(overflowY) && down > 0 && down < 10) || (rolls(overflowX) && across > 0 && across < 20))) needless.push(`${node.className} is ${down} too high and ${across} too wide`);
+            if (node.shadowRoot) visit(node.shadowRoot);
+          }
+        };
+        visit(document.body);
+        const last = document.querySelector("footer.bottom")?.getBoundingClientRect().bottom ?? 0;
+        const strip = Math.round(document.documentElement.scrollHeight - scrollY - last);
+        return strip > 1 ? [...needless, `${strip} px of nothing below the footer`] : needless;
+      });
+      expect(found, `${route} at ${width}`).toEqual([]);
+    }
+  }
+});
+
 test("has the pages and the other design in the menu of a phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   for (const lang of ["en", "ru", "ar"]) {
@@ -1182,9 +1229,9 @@ test("has the pages and the other design in the menu of a phone", async ({ page 
     const rows = page.locator(".page-menu a");
     await expect(rows).toHaveCount(5);
     await expect(rows.last()).toHaveAttribute("data-design", "classic");
+    await picture(page, `app-menu-${lang}`);
     expect(Math.min(...(await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height))))).toBeGreaterThanOrEqual(44);
     expect(await overflow(page)).toEqual([]);
-    await picture(page, `app-menu-${lang}`);
     await page.keyboard.press("Escape");
     // The word on the key of the projects is there as a whole, or not at all.
     const word = await page.locator(".project-button").evaluate((button) => {

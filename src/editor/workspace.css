@@ -122,6 +122,7 @@
 /* The counter, and the visitor's page on it */
 .stage {
   grid-area: stage;
+  position: relative;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;

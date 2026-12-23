@@ -82,6 +82,7 @@
 }
 
 .receipts {
+  position: relative;
   display: flex;
   align-items: flex-end;
   gap: 14px;
@@ -199,7 +200,18 @@
   }
   .extreme {
     gap: 14px;
+    min-width: 214px;
     padding-inline: 13px;
+  }
+}
+/* Two receipts have room beside each other, also where a scroll bar takes some of it. */
+@media (min-width: 901px) and (max-width: 1280px) {
+  .receipts {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+  .receipt {
+    flex-basis: 174px;
   }
 }
 /* Two small keys below the large one take no more room than it does. */
