@@ -215,7 +215,7 @@
     font-size: 0.9375rem;
   }
   .machine-download {
-    hyphens: auto;
+    hyphens: manual;
   }
   .machine-embed {
     width: 52px;

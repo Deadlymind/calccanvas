@@ -268,7 +268,7 @@
   min-height: 82px;
   padding: 10px 8px;
   font-size: 0.9375rem;
-  hyphens: auto;
+  hyphens: manual;
 }
 
 /* The drawer with the price list */
