@@ -545,7 +545,7 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) body :is(h1, h2, h3,
     display: grid;
   }
 }
-@media (max-width: 1099px) {
+@media (max-width: 1160px) {
   html:is([lang="ru"], [lang="uk"], [lang="vi"]) .top .top-pages {
     display: none;
   }

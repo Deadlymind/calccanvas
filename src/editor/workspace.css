@@ -90,9 +90,14 @@
   .workspace-top .workspace-tools {
     gap: 0;
   }
+  .workspace-tools .icon-button {
+    width: 40px;
+    min-width: 40px;
+  }
   .workspace-tools .view-button {
     gap: 5px;
     padding-inline: 4px;
+    font-size: 0.9375rem;
   }
 }
 :is(.project-button, .view-button, .workspace-tools .icon-button):hover:not(:disabled, [aria-pressed="true"]) {
