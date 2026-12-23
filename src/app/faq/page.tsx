@@ -7,6 +7,7 @@ export const metadata = metaOf("/faq/", "FAQ", "How the calculator gets onto you
 const questions = [
   ["How do I put the calculator on my website?", "Choose “Embed” in the editor and paste the code into an HTML block of your page. It carries everything it needs, so your website loads nothing from anywhere else. You can also download it as a page of its own."],
   ["Does it collect payments?", "No. It calculates an estimate in the browser. Visitors can change options without sending a payment."],
+  ["Can an estimate become an invoice?", "Yes. The editor saves the estimate you see as a CSV table, with one row for every line and its tax beside it. Spreadsheets and invoice programs can open it, and the rows come to exactly the same total."],
   ["Where do requests go?", "Straight to you. Either the visitor’s mail program opens with the estimate written out, or a form sends it to the address you entered. Nothing passes through CalcCanvas."],
   ["Which prices can it work out?", "Prices for each piece or option, volume prices, and formulas of your own. On top of that a minimum order, a discount, tax and a deposit."],
   ["Can a question depend on another answer?", "Yes. Any question can appear only when an earlier answer fits, and while it is hidden it costs nothing."],

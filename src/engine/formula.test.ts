@@ -25,6 +25,10 @@ describe("arithmetic", () => {
   it("offers functions for prices", () => {
     expect(["35 * roundup(children / 12)", "max(0, hours - 3) * 15", "min(hours; 3)", "ROUND(12.345, 0.05)", "ceil(1.2)", "price(hours) * 2"].map(work)).toEqual(["70", "30", "3", "12.35", "2", "60"]);
   });
+  it("reads a decimal comma where semicolons stand between the values", () => {
+    // Five hours at 1.5 are 7.5. Read as two values, the smaller one of 5 and 5 would be 5.
+    expect(["min(hours * 1,5; 8)", "max(0; 1,5)", "if(hours > 2; 1,5; 0)", "round(12,345; 0,05)", "max(1, 5)"].map(work)).toEqual(["7.5", "1.5", "1.5", "12.35", "5"]);
+  });
   it("counts yes as one and an open question as nothing", () => {
     expect(["weekend_day * 50", "unknown + 3"].map(work)).toEqual(["50", "3"]);
   });
@@ -50,6 +54,10 @@ it("says in words what is wrong and where", () => {
     ["", "The formula is empty.", 0, 0],
     ["1 +", "The formula stops too early. Something is missing at the end.", 2, 3],
     ["12,5 * 2", "Write numbers with a point and without separators, like 1250.50.", 0, 4],
+    ["2 * 1'250", "Write numbers with a point and without separators, like 1250.50.", 4, 9],
+    ["1 250 * 2", "Write numbers with a point and without separators, like 1250.50.", 0, 5],
+    ["1.250.000", "Write numbers with a point and without separators, like 1250.50.", 0, 9],
+    ["if(hours > 2, 1,5, 0)", "Write numbers with a point and without separators, like 1250.50.", 14, 17],
     ["max(1", "This bracket is opened but never closed.", 3, 4],
     ["1)", "There is one closing bracket too many.", 1, 2],
     ["hours children", "Something is missing between “{left}” and “{right}”, such as + or *.", 0, 14],

@@ -14,7 +14,7 @@
   padding-block: 40px 56px;
 }
 .till-intro h1 {
-  font-size: clamp(2.875rem, 6.3vw, 5.75rem);
+  font-size: clamp(2.75rem, 5.2vw, 4.875rem);
   font-weight: 680;
   letter-spacing: -0.055em;
   line-height: 1.02;
@@ -341,6 +341,11 @@
     align-content: stretch;
   }
 }
+@keyframes feed-down {
+  from {
+    translate: 0 -100%;
+  }
+}
 @media (min-width: 761px) and (max-width: 1080px) {
   .till-steps {
     gap: 8px;
@@ -349,27 +354,41 @@
     width: 60px;
   }
 }
+/* On a phone the till comes right after the words, and prints at its lower edge. */
 @media (max-width: 760px) {
   .till {
     --sheet: calc(100% + 2 * var(--side) - 100px);
     --pad: 18px;
-    display: block;
+    display: flex;
+    flex-direction: column;
   }
   .till-intro {
-    padding-block: 20px 32px;
+    align-self: auto;
+    padding-block: 12px 24px;
   }
   .till-intro p {
-    margin-block-start: 18px;
+    margin-block-start: 14px;
   }
   .paper {
+    order: 1;
+    align-self: auto;
     min-height: 0;
     justify-content: center;
     padding: 0;
+    clip-path: inset(0 -60px -300px);
   }
   .paper-sheet {
-    padding-inline: 20px;
+    padding: 24px 20px 26px;
+    background:
+      linear-gradient(rgb(33 27 63 / 0.22), transparent 22px),
+      var(--paper);
+    mask:
+      linear-gradient(#000 0 0) 0 calc(-1 * var(--tooth)) / 100% 100% no-repeat,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) calc(var(--tooth) + 0.5px) repeat-x;
+    animation-name: feed-down;
   }
   .till-slot {
+    inset-block: auto -7px;
     inset-inline: 28px;
     width: auto;
   }
@@ -390,18 +409,19 @@
     inset-block-start: 8px;
     z-index: 3;
     min-height: 96px;
-    order: -1;
+    order: -2;
     box-shadow:
       inset 0 5px 0 var(--display-shade),
       inset 0 0 0 2px var(--display-shade),
       0 0 0 6px var(--body);
   }
-  .till-side > .key,
-  .till-small {
-    order: 1;
+  .till-side > .key {
+    order: -1;
+    margin-block-start: -8px;
   }
   .till-small {
-    margin-block-start: -10px;
+    order: 1;
+    margin-block-end: 6px;
   }
   .till-castles,
   .till-extras {
@@ -431,9 +451,13 @@
     padding-inline: 18px;
     font-size: 1.0625rem;
   }
+  /* Below the paper it is a tray of its own. */
   .drawer {
-    margin-inline: calc(20px - var(--side));
-    padding-inline: 18px;
+    order: 2;
+    margin: 28px calc(8px - var(--side)) 0;
+    padding: 16px 18px 26px;
+    border-radius: 24px;
+    box-shadow: inset 0 -8px 0 var(--groove);
   }
   .drawer-boxes {
     grid-template-columns: repeat(2, minmax(0, 1fr));

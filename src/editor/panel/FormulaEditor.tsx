@@ -17,8 +17,9 @@ type Props = {
 };
 /** A formula with everything that helps to write it, and the values that run through it. */
 export function FormulaEditor({ where, value, onChange, rate, subtotal, result }: Props) {
-  const { config, answers, problems } = useDesk();
-  const problem = problems.find((one) => one.where === where);
+  const { config, answers, problems, doubts } = useDesk();
+  const here = (one: { where: string }) => one.where === where;
+  const problem = problems.find(here);
   const names = [
     { name: "rate", title: t("The rate above") },
     ...(subtotal === undefined ? [] : [{ name: "subtotal", title: t("Everything above this line") }]),
@@ -26,7 +27,7 @@ export function FormulaEditor({ where, value, onChange, rate, subtotal, result }
   ];
   return (
     <div className="formula-editor">
-      <FormulaField label={t("Formula")} value={value} onChange={onChange} problem={problem} names={names} />
+      <FormulaField label={t("Formula")} value={value} onChange={onChange} problem={problem} doubt={doubts.find(here)} names={names} />
       {problem ? null : <Brackets source={value} config={config} answers={answers} rate={rate} subtotal={subtotal} result={result} />}
     </div>
   );

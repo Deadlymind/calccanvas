@@ -30,7 +30,7 @@ export function Price({ question, edit }: { question: Question; edit: (part: Par
   const sign = signOf(config.currency, config.locale);
   const { kind, way } = question;
   const rate = quotes.open(config, answers, today()).rateOf(question);
-  const amount = written.quote.lines.find((line) => line.from === "question" && line.key === question.key)?.amount;
+  const line = written.quote.lines.find((one) => one.from === "question" && one.key === question.key);
   return (
     <div className="price">
       <KeyChoice bare label={t("How the price is worked out")} value={way} options={waysOf(kind).map((value) => ({ value, title: titleOf(value, kind) }))} onChange={(next) => edit(begin(question, next))} />
@@ -40,7 +40,7 @@ export function Price({ question, edit }: { question: Question; edit: (part: Par
       {way === "formula" ? (
         <>
           {isNumber(kind) || kind === "switch" || kind === "date" ? <AmountField label={t("Rate")} value={question.rate} onChange={(value) => edit({ rate: value }, "rate")} hint={t("The number that “rate” stands for in the formula.")} /> : <p className="field-hint">{t("In the formula, “rate” is the price of the chosen option.")}</p>}
-          <FormulaEditor where={`${question.key}.formula`} value={question.formula} onChange={(formula) => edit({ formula }, "formula")} rate={rate} result={amount === undefined ? undefined : quotes.moneyOf(config.currency, config.locale)(amount)} />
+          <FormulaEditor where={`${question.key}.formula`} value={question.formula} onChange={(formula) => edit({ formula }, "formula")} rate={rate} result={line && (line.lost ? "?" : quotes.moneyOf(config.currency, config.locale)(line.amount))} />
         </>
       ) : null}
     </div>
@@ -67,9 +67,9 @@ function Volume({ question, edit }: { question: Question; edit: (part: Partial<A
         {tiers.map((tier, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the amount that a step begins at changes while it is written
           <li key={index} className="tier">
-            <AmountField label={t("From a quantity of")} value={tier.from} min={Number(((tiers[index - 1]?.from ?? question.min) + question.step).toFixed(6))} max={tiers[index + 1] ? Number((tiers[index + 1].from - question.step).toFixed(6)) : question.max} step={question.step} onChange={(from) => setTier(tier.from, { from }, `tier-${index}`)} />
+            <AmountField label={question.above ? t("Above a quantity of") : t("From a quantity of")} value={tier.from} min={Number(((tiers[index - 1]?.from ?? question.min) + question.step).toFixed(6))} max={tiers[index + 1] ? Number((tiers[index + 1].from - question.step).toFixed(6)) : question.max} step={question.step} onChange={(from) => setTier(tier.from, { from }, `tier-${index}`)} />
             <AmountField label={t("Price for each")} value={tier.rate} {...sign} onChange={(rate) => setTier(tier.from, { rate }, `tier-rate-${index}`)} />
-            <button type="button" className="icon-button" aria-label={t("Remove the step from {quantity}", { quantity: tier.from })} title={t("Remove")} onClick={() => edit({ tiers: tiers.filter((one) => one !== tier) })}>
+            <button type="button" className="icon-button" aria-label={question.above ? t("Remove the step above {quantity}", { quantity: tier.from }) : t("Remove the step from {quantity}", { quantity: tier.from })} title={t("Remove")} onClick={() => edit({ tiers: tiers.filter((one) => one !== tier) })}>
               <X size={17} aria-hidden="true" />
             </button>
           </li>

@@ -76,9 +76,11 @@ it("moves and removes lines and orders", () => {
   expect(work.moveOwn(now, 0, -1)).toBe(now);
   now = work.removeOwn(now, 1);
   expect(now.draft.own).toEqual(castle.draft.own);
-  now = work.keepTrial(now, "Rainy day", {}, "1.00");
+  now = work.keepTrial(now, "Rainy day", {}, "1.00", 20_000);
   now = work.changeTrial(now, 2, { expected: "2.00" });
-  expect(now.draft.trials[2]).toEqual({ name: "Rainy day", answers: {}, expected: "2.00" });
+  expect(now.draft.trials[2]).toEqual({ name: "Rainy day", answers: {}, expected: "2.00", day: 20_000 });
+  // Without a price there is nothing to expect.
+  expect(work.keepTrial(now, "Too many", {}, undefined, 20_000).draft.trials[3]).toEqual({ name: "Too many", answers: {}, day: 20_000 });
   expect(work.removeTrial(now, 2).draft.trials).toEqual(castle.draft.trials);
 });
 

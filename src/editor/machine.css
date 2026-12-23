@@ -100,6 +100,14 @@
 .problem-key svg {
   flex: none;
 }
+/* Nothing is wrong, but it is worth a look. */
+.problem-key[data-mild] {
+  background: #ffe7a3;
+  color: #4a3300;
+}
+.problem-key[data-mild]:hover {
+  background: #ffdc7a;
+}
 
 @media (max-width: 1180px) {
   .machine-tabs {

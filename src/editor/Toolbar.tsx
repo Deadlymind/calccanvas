@@ -1,7 +1,7 @@
 "use client";
 import { Eye, Redo2, Smartphone, Undo2 } from "lucide-react";
 import { t } from "@/i18n";
-import { printed } from "@/kit";
+import { printed, useApple } from "@/kit";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -17,10 +17,10 @@ type Props = {
   narrow: boolean;
   onNarrow: (narrow: boolean) => void;
 };
-const withKeys = (title: string, keys: string) => `${title} (${printed(keys).join("+")})`;
-
 /** What lies on the counter above the paper: the project and the way to look at it. */
 export function Toolbar({ children, status, canUndo, canRedo, onUndo, onRedo, preview, onPreview, narrow, onNarrow }: Props) {
+  const apple = useApple();
+  const withKeys = (title: string, keys: string) => `${title} (${printed(keys, apple).join(apple ? "" : "+")})`;
   return (
     <div className="workspace-top">
       {children}

@@ -2,7 +2,7 @@
 import { type KeyboardEvent, useId, useState } from "react";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
-import { readAmount, writeAmount } from "./amount";
+import { marksOf, readAmount, writeAmount } from "./amount";
 import "./fields.css";
 
 type Props = {
@@ -29,20 +29,31 @@ type Props = {
 
 /** A price or a number. What is typed counts as soon as it makes sense, and says why when it does not. */
 export function AmountField({ label, value, onChange, before, after, digits, min = -1_000_000_000, max = 1_000_000_000, whole = false, step = 1, bare = false, hint, late, className = "" }: Props) {
-  useLocale();
+  const language = useLocale();
   const id = useId();
-  const [typed, setTyped] = useState<string | null>(null);
+  const marks = marksOf(language);
+  const [text, setText] = useState<string | null>(null);
+  /** The value there was when somebody left a text here that is no number. */
+  const [left, setLeft] = useState<number | null>(null);
+  // Such a text goes as soon as the value changes from somewhere else, for example by an undo.
+  const typed = left === null || left === value ? text : null;
+  const setTyped = (next: string | null, stays: number | null = null) => {
+    setText(next);
+    setLeft(stays);
+  };
+  const read = typed === null ? undefined : readAmount(typed, marks);
   const fits = (number: number | undefined): number is number => number !== undefined && number >= min && number <= max && (!whole || Number.isInteger(number));
-  const wrong = typed !== null && !fits(readAmount(typed));
-  const change = (text: string) => {
-    setTyped(text);
-    const number = readAmount(text);
+  const wrong = typed !== null && !fits(read) && (read !== undefined || left !== null);
+  const change = (next: string) => {
+    setTyped(next);
+    const number = readAmount(next, marks);
     if (fits(number) && number !== value && !late?.(number)) onChange(number);
   };
   /** Somebody has finished typing. A number beyond the limits becomes the nearest one that is allowed. */
   const finish = () => {
-    const number = typed === null ? undefined : readAmount(typed);
-    setTyped(null);
+    // What is no number stays, and says so. An empty field gets its number back.
+    setTyped(read === undefined && typed?.trim() ? typed : null, value);
+    const number = read;
     // A number that fits already counts.
     if (number === undefined || (fits(number) && !late?.(number))) return;
     const nearest = Number(Math.min(max, Math.max(min, whole ? Math.round(number) : number)).toFixed(6));
@@ -59,7 +70,11 @@ export function AmountField({ label, value, onChange, before, after, digits, min
     setTyped(null);
     if (next !== value && !late?.(next)) onChange(next);
   };
-  const plain = (number: number) => number.toLocaleString(undefined, { maximumFractionDigits: 6 });
+  const plain = (number: number) => number.toLocaleString(language, { maximumFractionDigits: 6 });
+  const correct = () => {
+    if (read === undefined) return t("This cannot be read as a number, so {value} still counts. Write it like {example}.", { value: writeAmount(value, digits, marks), example: writeAmount(whole ? 1250 : 1250.5, 2, marks) });
+    return whole ? t("Use a whole number from {low} to {high}.", { low: plain(min), high: plain(max) }) : t("Use a number from {low} to {high}.", { low: plain(min), high: plain(max) });
+  };
   return (
     <div className={`amount ${className}`} data-wrong={wrong || undefined}>
       <label htmlFor={id} className={bare ? "aloud" : "field-name"}>
@@ -72,7 +87,7 @@ export function AmountField({ label, value, onChange, before, after, digits, min
           inputMode={min < 0 ? "text" : "decimal"}
           autoComplete="off"
           dir="ltr"
-          value={typed ?? writeAmount(value, digits)}
+          value={typed ?? writeAmount(value, digits, marks)}
           aria-invalid={wrong || undefined}
           aria-describedby={wrong || hint ? `${id}-hint` : undefined}
           onChange={(event) => change(event.currentTarget.value)}
@@ -84,7 +99,7 @@ export function AmountField({ label, value, onChange, before, after, digits, min
       </span>
       {wrong || hint ? (
         <p id={`${id}-hint`} className={wrong ? "field-wrong" : "field-hint"} role={wrong ? "alert" : undefined}>
-          {wrong ? (whole ? t("Use a whole number from {low} to {high}.", { low: plain(min), high: plain(max) }) : t("Use a number from {low} to {high}.", { low: plain(min), high: plain(max) })) : hint}
+          {wrong ? correct() : hint}
         </p>
       ) : null}
     </div>

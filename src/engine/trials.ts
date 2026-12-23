@@ -9,7 +9,7 @@ export type Verdict = {
   /** A formula fails for this order, so it has no price. */
   lost: boolean;
 };
-export function judge(config: Config, trial: Trial, day = today()): Verdict {
+export function judge(config: Config, trial: Trial, day = trial.day ?? today()): Verdict {
   const { total, faults } = quotes.open(config, quotes.fit(config, trial.answers), day).quote();
   if (faults.length) return { total, lost: true };
   if (trial.expected === undefined) return { total, lost: false };

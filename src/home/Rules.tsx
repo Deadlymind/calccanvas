@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { Config } from "@/engine/config";
-import { examine, faultsOf } from "@/engine/examine";
+import { doubt, examine, faultsOf } from "@/engine/examine";
 import { math, quotes, today } from "@/engine/kit";
 import { templates } from "@/engine/templates";
 import { Brackets } from "@/formula/Brackets";
@@ -56,11 +56,12 @@ export function Rules() {
   const { formula: source, rate } = ruleOf(config, open);
   const original = ruleOf(templates.castle.config, open).formula;
   const { lines, faults } = quotes.open(config, answers, today()).quote();
-  const problem = examine({ where: open, source, wants: "amount", rate: true, subtotal: own(open) }, config) ?? faultsOf(faults).find(({ where }) => where === `${open}.${own(open) ? "own" : "formula"}`);
+  const use = { where: open, source, wants: "amount", rate: true, subtotal: own(open) } as const;
+  const problem = examine(use, config) ?? faultsOf(faults).find(({ where }) => where === `${open}.${own(open) ? "own" : "formula"}`);
   // A line of one's own sees the sum of everything above it.
   const at = lines.findIndex((line) => line.from === "own" && line.key === open);
   const subtotal = own(open) ? lines.slice(0, at).reduce((sum, line) => sum + line.amount, 0n) : undefined;
-  const amount = lines.find((line) => line.key === open)?.amount;
+  const line = lines.find((one) => one.key === open);
   const write = (formula: string) =>
     setDraft((before) => ({
       ...before,
@@ -94,14 +95,14 @@ export function Rules() {
               {problem ? (
                 <p className="rules-stop">{t("The till waits until the formula makes sense again.")}</p>
               ) : (
-                <Brackets source={source} config={config} answers={answers} rate={math.from(rate)} subtotal={subtotal} result={amount === undefined ? undefined : quotes.moneyOf(config.currency, config.locale)(amount)} />
+                <Brackets source={source} config={config} answers={answers} rate={math.from(rate)} subtotal={subtotal} result={line && (line.lost ? "?" : quotes.moneyOf(config.currency, config.locale)(line.amount))} />
               )}
             </div>
             <div className="rules-controls">
               <div className="rules-inputs">
                 <Inputs keys={rule.inputs} />
               </div>
-              <FormulaField label={t("Write it your way")} value={source} onChange={write} problem={problem} />
+              <FormulaField label={t("Write it your way")} value={source} onChange={write} problem={problem} doubt={doubt(use, config)} />
             </div>
           </div>
         </div>

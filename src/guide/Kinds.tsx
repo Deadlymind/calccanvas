@@ -14,7 +14,7 @@ export function Kinds() {
       sample(language, {
         title: t("Try them all"),
         intro: t("This is a real calculator, and its questions explain themselves."),
-        footer: t("All prices on this page are invented. The arithmetic is not."),
+        footer: t("The prices are made up, but they are added up correctly."),
         style: "counter",
         accent: "#2a2350",
         compare: true,

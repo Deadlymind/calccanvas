@@ -35,6 +35,7 @@
   --paper-quiet: #5f5885;
   --paper-line: #d8d3ea;
   --bad: #b3261e;
+  --doubt: #7a4d00;
   --focus: #d94a1e;
   --field: #ffffff;
   --field-ink: #211b3f;
@@ -83,6 +84,7 @@
     --paper: #efecf8;
     --paper-line: #d3cde6;
     --bad: #ff9d8f;
+    --doubt: #f0c35b;
     --focus: #ff8a5f;
     --field: #110d26;
     --field-ink: #f1eefc;
@@ -332,6 +334,7 @@ table {
 .enamel {
   --muted: var(--on-body-quiet);
   --bad: #ffb4a8;
+  --doubt: #f7d27c;
   --enamel: var(--body);
   background: var(--enamel);
   color: var(--on-body);

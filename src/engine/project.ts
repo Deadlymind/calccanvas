@@ -177,7 +177,8 @@ function read<Text>(input: unknown, textOf: (value: unknown, label: string, need
     },
     trials: list(from.trials, t("Kept orders"), limits.trials).map((entry): Trial<Text> => {
       const expected = typeof entry.expected === "string" && /^-?\d{1,15}(\.\d{1,6})?$/.test(entry.expected) ? entry.expected : undefined;
-      return { name: textOf(entry.name, t("Kept orders"), true), answers: answersOf(entry.answers), ...(expected ? { expected } : {}) };
+      const day = Number.isInteger(entry.day) && Math.abs(Number(entry.day)) < 100_000 ? Number(entry.day) : undefined;
+      return { name: textOf(entry.name, t("Kept orders"), true), answers: answersOf(entry.answers), ...(expected ? { expected } : {}), ...(day === undefined ? {} : { day }) };
     }),
   };
 }

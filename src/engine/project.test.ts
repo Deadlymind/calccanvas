@@ -70,6 +70,12 @@ it("keeps dangerous addresses and foreign pictures out", () => {
   expect(project.questions[0].options[0].picture).toBeUndefined();
 });
 
+it("reads on which day an order was kept, and does without when that is nonsense", () => {
+  const good = settleTexts(fromTemplate("castle"), "en");
+  const days = [20_000, undefined, "soon", 1.5, 1e9].map((day) => check({ ...good, trials: [{ ...good.trials[0], day }] }).trials[0].day);
+  expect(days).toEqual([20_000, undefined, undefined, undefined, undefined]);
+});
+
 it("translates template texts until somebody edits them", () => {
   setDictionary("fr", { "Plan your shoot": "Planifiez votre séance photo", "Hours of coverage": "Durée de la séance en heures", Save: "Enregistrer" });
   const draft = fromTemplate("photography");

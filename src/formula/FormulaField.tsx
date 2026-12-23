@@ -17,13 +17,15 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   problem?: Problem;
+  /** Something that counts as it stands, but may well be meant in another way. */
+  doubt?: Problem;
   /** Names to put in with a click. */
   names?: { name: string; title: string }[];
   hint?: ReactNode;
 };
 
 /** A line of formula. A mistake is underlined where it is and explained in a sentence. */
-export function FormulaField({ label, bare = false, value, onChange, problem, names = [], hint }: Props) {
+export function FormulaField({ label, bare = false, value, onChange, problem, doubt, names = [], hint }: Props) {
   useLocale();
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -44,16 +46,17 @@ export function FormulaField({ label, bare = false, value, onChange, problem, na
     input?.setSelectionRange(caret, caret);
   };
   // An empty mistake at the very end still needs something to underline.
-  const at = problem ? Math.min(problem.at, value.length) : 0;
-  const to = problem ? Math.max(at, Math.min(problem.to, value.length)) : 0;
+  const spot = problem ?? doubt;
+  const at = spot ? Math.min(spot.at, value.length) : 0;
+  const to = spot ? Math.max(at, Math.min(spot.to, value.length)) : 0;
   return (
-    <div className="formula" data-wrong={problem?.where}>
+    <div className="formula" data-wrong={problem?.where} data-doubt={problem ? undefined : doubt?.where}>
       <label htmlFor={id} className={bare ? "aloud" : "field-name"}>
         {label}
       </label>
       <div className="field-box formula-box" dir="ltr" translate="no">
         <div className="formula-marks" aria-hidden="true">
-          {problem ? (
+          {spot ? (
             <>
               {value.slice(0, at)}
               <mark>{value.slice(at, to) || " "}</mark>
@@ -73,7 +76,7 @@ export function FormulaField({ label, bare = false, value, onChange, problem, na
           autoCapitalize="none"
           autoComplete="off"
           aria-invalid={problem ? true : undefined}
-          aria-describedby={problem || hint ? `${id}-note` : undefined}
+          aria-describedby={spot || hint ? `${id}-note` : undefined}
           onChange={(event) => onChange(event.currentTarget.value.replace(/\s*\n\s*/g, " "))}
           onKeyDown={(event) => {
             if (event.key === "Enter") event.preventDefault();
@@ -83,6 +86,10 @@ export function FormulaField({ label, bare = false, value, onChange, problem, na
       {problem ? (
         <p id={`${id}-note`} className="field-wrong" role="alert" data-user-content="">
           {sayProblem(problem)}
+        </p>
+      ) : doubt ? (
+        <p id={`${id}-note`} className="field-doubt" role="status" data-user-content="">
+          {sayProblem(doubt)}
         </p>
       ) : hint ? (
         <p id={`${id}-note`} className="field-hint">

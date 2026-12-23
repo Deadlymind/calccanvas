@@ -183,16 +183,16 @@ export const templates: Record<TemplateId, Template> = {
 };
 export const templateIds = Object.keys(templates) as TemplateId[];
 
-/** Plain decimals of what an order costs, to compare it with later. */
-export function totalOf(config: Config, answers: Answers): string {
-  const digits = quotes.digitsOf(config.currency);
-  return math.plain(math.over(math.make(quotes.open(config, answers, today()).quote().total), math.make(10n ** BigInt(digits))));
+/** Plain decimals of what an order costs, to compare it with later. Nothing when a formula fails for it. */
+export function totalOf(config: Config, answers: Answers, day = today()): string | undefined {
+  const { total, faults } = quotes.open(config, answers, day).quote();
+  return faults.length ? undefined : math.plain(math.over(math.make(total), math.make(10n ** BigInt(quotes.digitsOf(config.currency)))));
 }
 const key = (text: string): DraftText => (text ? { key: text } : "");
 /** A fresh project from a template, with today's totals of its sample orders. */
 export function fromTemplate(id: TemplateId): Draft {
   const { config } = templates[id];
-  return mapTexts({ ...config, trials: config.trials.map((trial) => ({ ...trial, expected: totalOf(config, trial.answers) })) }, key);
+  return mapTexts({ ...config, trials: config.trials.map((trial) => ({ ...trial, expected: totalOf(config, trial.answers), day: today() })) }, key);
 }
 export const templateTotal = (id: TemplateId): string => {
   const { config } = templates[id];

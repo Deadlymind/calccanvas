@@ -3,6 +3,7 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Answers, Config, Kind } from "@/engine/config";
 import type { Problem } from "@/engine/examine";
+import type { Extremes } from "@/engine/extremes";
 import type { Draft } from "@/engine/project";
 import type { Written } from "@/engine/quote";
 import type { Work } from "./work";
@@ -17,6 +18,12 @@ export type Desk = {
   setAnswers: (answers: Answers) => void;
   written: Written;
   problems: readonly Problem[];
+  /** Formulas that count as they stand, but may well be meant in another way. */
+  doubts: readonly Problem[];
+  /** The smallest and the largest order, once they are found. */
+  extremes: Extremes | null;
+  /** The estimate for these answers as a table for other programs. Nothing when it has no price. */
+  billFile: () => File | undefined;
   selected: string | null;
   select: (id: string | null) => void;
   /** Changes the project. Quick changes with the same label are undone in one step. */
@@ -44,16 +51,21 @@ export function useSetDraft(): <K extends keyof Draft>(key: K, value: Draft[K], 
   return (key, value, label = key) => change((work) => ({ ...work, draft: { ...work.draft, [key]: value } }), label);
 }
 
-const narrow = "(max-width: 900px)";
-const listen = (tell: () => void) => {
-  const query = matchMedia(narrow);
-  query.addEventListener("change", tell);
-  return () => query.removeEventListener("change", tell);
-};
+/** Whether the window is like this just now. */
+function whether(condition: string): () => boolean {
+  const listen = (tell: () => void) => {
+    const query = matchMedia(condition);
+    query.addEventListener("change", tell);
+    return () => query.removeEventListener("change", tell);
+  };
+  return () =>
+    useSyncExternalStore(
+      listen,
+      () => matchMedia(condition).matches,
+      () => false,
+    );
+}
 /** The screen of a phone, where the till is a dock at the bottom. */
-export const useSmall = (): boolean =>
-  useSyncExternalStore(
-    listen,
-    () => matchMedia(narrow).matches,
-    () => false,
-  );
+export const useSmall = whether("(max-width: 900px)");
+/** The front of the till has room for receipts, but not for many words beside them. */
+export const useTight = whether("(min-width: 901px) and (max-width: 1420px)");

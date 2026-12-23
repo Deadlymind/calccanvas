@@ -24,7 +24,7 @@ export function Sums() {
     chairs: t("The questions come first, from top to bottom. One that is not asked adds nothing."),
     fee: t("The base fee is on every order."),
     "own-sunday": t("Then your own lines. Each one can use the sum of everything above it, which formulas call “subtotal”."),
-    subtotal: t("The sum so far. It never falls below zero."),
+    subtotal: t("The sum so far. It never falls below zero. What is taken off beyond that stands on the estimate as “{name}”.", { name: words.floor }),
     discount: t("The discount comes off as soon as the subtotal reaches the amount you set for it."),
     minimum: t("Whatever is still missing to the minimum order is added."),
     tax: t("Tax comes last. When your prices already contain it, the estimate only says how much of it is tax."),

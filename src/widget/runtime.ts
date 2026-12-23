@@ -34,7 +34,9 @@ export type Widget = {
   adapt: () => void;
   destroy: () => void;
 };
-type View = { key: string; kind: Question["kind"]; section: HTMLElement; paint: (question: Question) => void; show: (question: Question) => void };
+type View = { key: string; kind: Question["kind"]; section: HTMLElement; warn: (note: string) => void; paint: (question: Question) => void; show: (question: Question) => void };
+/** A question on the page, and the note below its field about an answer that was not taken as it was typed. */
+type Current = { question: Question; warn: (note: string) => void; warned: () => boolean };
 type Attributes = Record<string, string | number | boolean | undefined | ((event: Event) => void)>;
 
 export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKit) {
@@ -106,6 +108,8 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     let telling: ReturnType<typeof setTimeout> | undefined;
     let looking: ReturnType<typeof setTimeout> | undefined;
     let opened = false;
+    /** Why a typed answer was not taken as it is. It is said once, before the total. */
+    let aside = "";
     const stops: (() => void)[] = [];
 
     const root = host.shadowRoot ?? host.attachShadow({ mode: "open" });
@@ -150,6 +154,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     const print = act("print", "M7 9V4h10v5M7 17H4V9h16v8h-3M8 14h8v6H8z", () => printAll());
     const reset = act("reset", "M4 12a8 8 0 1 0 2.3-5.6L4 8.5M4 4v4.5h4.5", () => choose(quotes.begin(config)));
     const actions = el("div", { class: "actions" }, keep.node, copy.node, print.node, reset.node);
+    const full = el("p", { class: "ask-note", role: "status", hidden: true });
     const manual = el("textarea", { readonly: true, rows: 7, class: "manual" });
     const manualLabel = el("label", { class: "manual-label", hidden: true });
     const manualText = el("span");
@@ -159,7 +164,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     const peek = el("div", { class: "peek", "aria-hidden": "true", hidden: true }, el("div", {}, peekName, peekSum));
     const comparison = el("section", { class: "comparison", hidden: true });
     const totalRow = el("div", { class: "total" }, totalName, total);
-    const bill = el("div", { class: "bill", part: "summary" }, lines, sums, totalRow, trouble, after, ask, actions, manualLabel, foot);
+    const bill = el("div", { class: "bill", part: "summary" }, lines, sums, totalRow, trouble, after, ask, actions, full, manualLabel, foot);
     calc.append(el("div", { class: "counter" }, el("div", { class: "questions-side" }, el("header", {}, title, intro, dated), list, ...placed("end")), bill), peek, comparison, spoken);
 
     const labelOf = (question: Question) => el(settings.editing || question.kind === "pictures" ? "div" : "label", { class: "name", id: `name-${question.key}`, dir: "auto", for: settings.editing || question.kind === "pictures" ? undefined : `field-${question.key}` });
@@ -171,15 +176,23 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     };
     function choose(next: Answers): void {
       answers = quotes.fit(config, next);
+      for (const view of views) view.warn("");
       refresh();
       settings.onAnswers?.(answers);
     }
 
     /** Builds the field of one kind of question. `current` always holds the newest settings. */
-    const fields: Record<Question["kind"], (current: { question: Question }) => { node: HTMLElement; paint: () => void; show: () => void }> = {
+    const fields: Record<Question["kind"], (current: Current) => { node: HTMLElement; paint: () => void; show: () => void }> = {
       slider: (current) => {
         const number = numberBox(current);
-        const range = el("input", { type: "range", id: `field-${current.question.key}`, input: () => change(current.question.key, Number(range.value)) });
+        const range = el("input", {
+          type: "range",
+          id: `field-${current.question.key}`,
+          input: () => {
+            current.warn("");
+            change(current.question.key, Number(range.value));
+          },
+        });
         const ends = [el("span"), el("span")];
         const node = el("div", { class: "field slide" }, el("div", { class: "track" }, range, el("div", { class: "ends", "aria-hidden": "true" }, ...ends)), number.node);
         return {
@@ -206,6 +219,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
         const number = numberBox(current);
         const move = (way: 1 | -1) => {
           const { key, step } = current.question;
+          current.warn("");
           change(key, quotes.settle(current.question, Number(math.plain(math.add(math.from(Number(answers[key])), math.from(way * step)), 9))));
         };
         const button = (way: 1 | -1) => {
@@ -216,7 +230,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
             held = true;
             const before = answers[current.question.key];
             move(way);
-            // At the end of the range the button is switched off and no longer hears that it is let go.
+            // At the end of the range there is nothing left to count.
             if (answers[current.question.key] !== before) timer = setTimeout(again, 70);
           };
           stops.push(stop);
@@ -254,8 +268,9 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
           },
           show: () => {
             const { key, min, max } = current.question;
-            less.toggleAttribute("disabled", Number(answers[key]) <= min);
-            more.toggleAttribute("disabled", Number(answers[key]) >= max);
+            // Not "disabled", which would take the focus away from whoever just pressed it.
+            less.setAttribute("aria-disabled", String(Number(answers[key]) <= min));
+            more.setAttribute("aria-disabled", String(Number(answers[key]) >= max));
             number.show();
           },
         };
@@ -330,7 +345,18 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
         };
       },
       date: (current) => {
-        const input = el("input", { type: "date", id: `field-${current.question.key}`, class: "date", input: () => change(current.question.key, String(quotes.settle(current.question, input.value))) });
+        const input = el("input", {
+          type: "date",
+          id: `field-${current.question.key}`,
+          class: "date",
+          input: () => {
+            // The calendar offers no day that is over, but one can be typed.
+            const typed = String(quotes.settle(current.question, input.value));
+            const over = typed !== "" && typed < input.min;
+            current.warn(over ? words.past : "");
+            change(current.question.key, over ? "" : typed);
+          },
+        });
         return {
           node: el("div", { class: "field" }, input),
           paint: () => {
@@ -339,26 +365,37 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
           },
           show: () => {
             const answer = String(answers[current.question.key]);
-            // An unfinished date is empty: leave it alone while it is being typed.
-            if (input.value !== answer && (answer || root.activeElement !== input)) input.value = answer;
+            // An unfinished date is empty: leave it alone while it is being typed. One that is over stays beside its note.
+            if (input.value !== answer && (answer || !(root.activeElement === input || current.warned()))) input.value = answer;
           },
         };
       },
     };
-    /** A number that can be typed. It counts as soon as it is allowed, and is tidied up afterwards. */
-    function numberBox(current: { question: Question }) {
+    /** Says why a number was not taken as it was typed. */
+    const limitOf = ({ min, max, step }: Question, typed: number): string => {
+      const { format } = new Intl.NumberFormat(config.locale, { maximumFractionDigits: 6 });
+      if (!(typed >= min && typed <= max)) return fill(words.limit, { low: format(min), high: format(max) });
+      return step === 1 && Number.isInteger(min) ? words.whole : fill(words.steps, { step: format(step), low: format(min) });
+    };
+    /** A number that can be typed. It counts as soon as it is allowed. Afterwards it is tidied up, and a note says why. */
+    function numberBox(current: Current) {
       const input = el("input", {
         type: "number",
         class: "number",
         input: () => {
           const { key, min, max } = current.question;
           const typed = input.valueAsNumber;
-          if (Number.isFinite(typed) && typed >= min && typed <= max && quotes.settle(current.question, typed) === typed) change(key, typed);
+          if (!Number.isFinite(typed) || typed < min || typed > max || quotes.settle(current.question, typed) !== typed) return;
+          current.warn("");
+          change(key, typed);
         },
         change: () => {
           const { key } = current.question;
+          const typed = input.valueAsNumber;
+          const strange = input.validity.badInput;
           change(key, input.value.trim() ? quotes.settle(current.question, input.value) : answers[key]);
           input.value = String(answers[key]);
+          current.warn(strange || (Number.isFinite(typed) && typed !== answers[key]) ? limitOf(current.question, typed) : "");
         },
       });
       const unit = el("span", { class: "unit", dir: "auto" });
@@ -383,12 +420,33 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     }
 
     function build(question: Question): View {
-      const current = { question };
       const name = labelOf(question);
       const help = el("p", { class: "help", id: `help-${question.key}`, dir: "auto" });
+      const limit = el("p", { class: "limit", id: `limit-${question.key}`, hidden: true });
       const cost = el("span", { class: "cost" });
+      const current: Current = {
+        question,
+        warned: () => !limit.hidden,
+        warn: (note) => {
+          if ((limit.textContent ?? "") === note) return;
+          say(limit, note);
+          limit.hidden = !note;
+          describe();
+          aside = note;
+          if (note) tellSoon();
+        },
+      };
       const field = fields[question.kind](current);
-      const section = el("section", { class: "question", part: "question" }, el("div", { class: "head" }, name, cost), field.node, help);
+      const section = el("section", { class: "question", part: "question" }, el("div", { class: "head" }, name, cost), field.node, limit, help);
+      /** The field knows what stands below it. */
+      const describe = () => {
+        const input = current.question.kind === "pictures" ? field.node : field.node.querySelector("input.number, input, select");
+        const notes = [...(limit.hidden ? [] : [limit.id]), ...(current.question.help ? [help.id] : [])];
+        for (const one of new Set([input, field.node.querySelector(".number")])) {
+          if (notes.length) one?.setAttribute("aria-describedby", notes.join(" "));
+          else one?.removeAttribute("aria-describedby");
+        }
+      };
       const [nameText, helpText] = [text(""), text("")];
       name.append(nameText);
       help.append(helpText);
@@ -398,10 +456,11 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
         key: question.key,
         kind: question.kind,
         section,
+        warn: current.warn,
         paint(next) {
           // A question whose name in formulas changes stays the same question.
-          for (const node of [section, ...section.querySelectorAll("[id], [for], [aria-describedby]")]) {
-            for (const attribute of ["id", "for", "aria-describedby"]) {
+          for (const node of [section, ...section.querySelectorAll("[id], [for]")]) {
+            for (const attribute of ["id", "for"]) {
               const value = node.getAttribute(attribute);
               if (value?.endsWith(`-${this.key}`)) node.setAttribute(attribute, `${value.slice(0, -this.key.length)}${next.key}`);
             }
@@ -420,10 +479,10 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
             help.hidden = !next.help;
           }
           field.paint();
-          const input = next.kind === "pictures" ? field.node : field.node.querySelector("input, select");
-          if (next.help) input?.setAttribute("aria-describedby", `help-${next.key}`);
-          else input?.removeAttribute("aria-describedby");
-          if (settings.editing && next.kind !== "pictures") input?.setAttribute("aria-label", next.name);
+          // Other limits, or another language.
+          current.warn("");
+          describe();
+          if (settings.editing && next.kind !== "pictures") field.node.querySelector("input, select")?.setAttribute("aria-label", next.name);
         },
         show(next) {
           field.show();
@@ -452,16 +511,20 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       into.hidden = !rows.length;
     };
 
-    const summary = (given = answers): string => {
-      const { quote, items, sums: between, after: last, total: sum } = quotes.write(config, given, day(), words);
-      const row = ({ name, detail, amount }: Row) => `${name}${detail || amount ? ": " : ""}${[detail, amount].filter(Boolean).join(", ")}`;
-      return [config.title, "", ...items.map(row), ...between.map(row), `${words.total}: ${quote.faults.length ? words.fault : sum}`, ...last.map(row), ...(config.footer ? ["", config.footer] : [])].join("\n");
-    };
-    const mailOf = () => `mailto:${encodeURIComponent(config.request.mail).replace("%40", "@")}?subject=${encodeURIComponent(config.title)}&body=${encodeURIComponent(summary().replaceAll("\n", "\r\n"))}`;
+    const summary = (): string => quotes.tell(config, answers, day(), words);
     const canAsk = () => (config.request.way === "mail" && /^[^\s@,;?&]+@[^\s@,;?&]+\.[^\s@,;?&]+$/.test(config.request.mail)) || (config.request.way === "form" && /^https:\/\/[^\s/]+\.[^\s]+$/.test(config.request.address));
 
     /** The button that asks for the real quote, and the form behind it. */
     let asking = "";
+    const mailNote = el("p", { class: "ask-note" });
+    /** The message is written anew with every answer. A very long one is cut, and says so. */
+    const paintMail = () => {
+      const link = ask.querySelector("a.main");
+      if (!link) return;
+      const { address, whole } = quotes.mailOf(config, answers, day(), words);
+      link.setAttribute("href", address);
+      say(mailNote, whole ? words.mailNote : words.mailCut);
+    };
     const paintAsk = () => {
       const wanted = canAsk() ? JSON.stringify([config.request, words, settings.editing]) : "";
       if (wanted === asking) return;
@@ -478,10 +541,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
         return true;
       };
       if (config.request.way === "mail") {
-        const link = el("a", { class: "main", part: "button", href: mailOf(), click: hold }, words.ask);
-        // The message is written when it is needed, with the answers of that moment.
-        for (const event of ["pointerdown", "focus", "click"]) link.addEventListener(event, () => link.setAttribute("href", mailOf()), true);
-        ask.append(link, el("p", { class: "ask-note" }, words.mailNote), note);
+        ask.append(el("a", { class: "main", part: "button", href: "#", click: hold }, words.ask), mailNote, note);
         return;
       }
       const field = (name: string, label: string, type: string, needed = true) => {
@@ -498,7 +558,8 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
           target: "_blank",
           hidden: true,
           submit: (event) => {
-            const given = Object.fromEntries(config.questions.map((question) => [question.key, answers[question.key]]));
+            // A question that was not asked has no answer, whatever was chosen before it went away.
+            const given = Object.fromEntries(written.quote.lines.filter((line) => line.from === "question").map(({ key }) => [key, answers[key]]));
             [summary(), written.total, config.currency, JSON.stringify(given)].forEach((value, index) => {
               hidden[index].value = value;
             });
@@ -526,8 +587,14 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
 
     function keepOne(): void {
       const names = ["A", "B", "C"].filter((name) => !kept.some((one) => one.name === name));
-      if (!names.length) return;
-      kept = [...kept, { name: names[0], answers }].sort((a, b) => a.name.localeCompare(b.name));
+      if (!names.length) {
+        full.hidden = false;
+        say(full, words.full);
+        return;
+      }
+      // The same estimate twice tells nothing, and a double click is one click.
+      const same = (one: Answers) => config.questions.every(({ key }) => one[key] === answers[key]);
+      if (!kept.some((one) => same(one.answers))) kept = [...kept, { name: names[0], answers }].sort((a, b) => a.name.localeCompare(b.name));
       paintKept();
       // Its head and the first rows: the whole table may be taller than the place it scrolls in.
       comparison.firstElementChild?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -535,7 +602,8 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
     function paintKept(): void {
       kept = config.compare ? kept.map((one) => ({ ...one, answers: quotes.fit(config, one.answers) })) : [];
       keep.node.hidden = !config.compare;
-      keep.node.toggleAttribute("disabled", kept.length > 2);
+      keep.node.setAttribute("aria-disabled", String(kept.length > 2));
+      if (kept.length < 3) full.hidden = true;
       comparison.hidden = !kept.length;
       if (!kept.length) {
         comparison.replaceChildren();
@@ -551,7 +619,9 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
         const differs = new Set(cells).size > 1;
         return el("tr", { "data-differs": differs }, el("th", { scope: "row", dir: "auto" }, name), ...cells.map((cell) => el("td", { dir: "auto" }, cell)));
       });
-      const lowest = all.reduce((low, one) => (one.quote.total < low ? one.quote.total : low), all[0].quote.total);
+      // An estimate without a price is not a cheap one.
+      const priced = all.filter((one) => !one.quote.faults.length).map((one) => one.quote.total);
+      const lowest = priced.length > 1 ? priced.reduce((low, one) => (one < low ? one : low)) : undefined;
       comparison.replaceChildren(
         el("h3", { class: "comparison-title" }, words.compared),
         el(
@@ -572,7 +642,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
                     "th",
                     { scope: "col" },
                     el("span", { class: "kept-name" }, fill(words.option, { name: one.name })),
-                    el("strong", { class: "kept-total", "data-lowest": kept.length > 1 && one.quote.total === lowest }, one.total),
+                    el("strong", { class: "kept-total", "data-lowest": !one.quote.faults.length && one.quote.total === lowest }, one.total),
                   ),
                 ),
               ),
@@ -638,7 +708,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
         window.print();
         return;
       }
-      const { items, sums: between, after: last, total: sum } = written;
+      const { quote, items, sums: between, after: last, total: sum } = written;
       const row = ({ name, detail, amount }: Row, big = false) => el("tr", big ? { class: "big" } : {}, el("td", {}, name, el("small", {}, detail ?? "")), el("td", {}, amount ?? ""));
       const frame = el("iframe", { style: "position:fixed;width:0;height:0;border:0;inset:auto 0 0 auto", "aria-hidden": "true", tabindex: -1, title: words.print });
       document.body.append(frame);
@@ -652,6 +722,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
         el("h1", {}, config.title),
         el("p", {}, date()),
         el("table", {}, el("tbody", {}, ...items.map((one) => row(one)), ...between.map((one) => row(one)), row({ key: "", name: words.total, amount: sum }, true), ...last.map((one) => row(one)))),
+        el("p", {}, quote.faults.length ? words.fault : ""),
         el("p", {}, config.footer),
       );
       frame.contentWindow.addEventListener("afterprint", () => setTimeout(() => frame.remove(), 200));
@@ -660,6 +731,14 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       setTimeout(() => frame.remove(), 120_000);
     }
 
+    /** Says the total aloud once nothing has changed for a moment. */
+    function tellSoon(): void {
+      clearTimeout(telling);
+      telling = setTimeout(() => {
+        say(spoken, [aside, quotes.join(words.total, written.quote.faults.length ? words.fault : written.total)].filter(Boolean).join(" "));
+        aside = "";
+      }, 700);
+    }
     /** Works everything out again for the present answers. */
     function refresh(): void {
       written = quotes.write(config, answers, day(), words);
@@ -675,14 +754,13 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
       enter(sums, written.sums);
       enter(after, written.after);
       const lost = quote.faults.length > 0;
-      const shown = lost ? "?" : sum;
-      for (const node of [total, peekSum]) say(node, shown);
-      total.style.setProperty("--signs", String(shown.length));
+      for (const node of [total, peekSum]) say(node, sum);
+      total.style.setProperty("--signs", String(sum.length));
       trouble.hidden = !lost;
       say(trouble, lost ? words.fault : "");
+      paintMail();
       // The first total stands there to be read. From then on, a new one is also said aloud.
-      clearTimeout(telling);
-      if (opened) telling = setTimeout(() => say(spoken, `${words.total}: ${lost ? words.fault : sum}`), 700);
+      if (opened) tellSoon();
       opened = true;
       manualLabel.hidden = true;
     }

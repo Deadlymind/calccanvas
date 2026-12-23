@@ -157,7 +157,7 @@ export function moveOwn(work: Work, index: number, by: number): Work {
   return setDraft(work, { own });
 }
 
-/** Keeps an order with what it costs today. */
-export const keepTrial = (work: Work, name: string, answers: Answers, expected: string): Work => setDraft(work, { trials: [...work.draft.trials, { name, answers, expected }] });
+/** Keeps an order with what it costs on this day. Without a price there is nothing to expect. */
+export const keepTrial = (work: Work, name: string, answers: Answers, expected: string | undefined, day: number): Work => setDraft(work, { trials: [...work.draft.trials, { name, answers, ...(expected === undefined ? {} : { expected }), day }] });
 export const changeTrial = (work: Work, index: number, part: Partial<Draft["trials"][number]>): Work => setDraft(work, { trials: work.draft.trials.map((trial, at) => (at === index ? { ...trial, ...part } : trial)) });
 export const removeTrial = (work: Work, index: number): Work => setDraft(work, { trials: work.draft.trials.filter((_, at) => at !== index) });

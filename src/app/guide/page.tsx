@@ -30,7 +30,7 @@ const steps = [
   ["Open a template", "Six finished calculators are there to be changed, from castle hire to moving house. A blank one is there for starting from nothing."],
   ["Write on it", "Click a text in the calculator and type. A plus sits between the questions and adds another one in that place."],
   ["Give the answers a price", "Choose a question and its price stands beside it: for each piece, for each option, by volume or as a formula."],
-  ["Keep a few orders", "An order you keep remembers its total. Change a price later, and its receipt prints the difference."],
+  ["Keep a few orders", "An order you keep remembers its total. Change a price later, and it shows the difference."],
   ["Put it on your website", "Copy the code into your page, or download the calculator as a page of its own."],
 ] as const;
 
@@ -137,7 +137,8 @@ export default function Page() {
 
       <Part id="conditions">
         <Words id="conditions">
-          <p>Any question can depend on other answers. While it waits, visitors do not see it, it costs nothing, and formulas treat it as not answered.</p>
+          <p>Any question can depend on other answers. While it waits, visitors do not see it, and it costs nothing.</p>
+          <p>Formulas can still use it. A number counts as 0 then, and a switch as off. A comparison with a choice or a date that is not asked is never true, “is not” included.</p>
           <p>In the editor you pick conditions from menus. Behind each one is a formula like these, and you can write it yourself as well.</p>
         </Words>
         <Waits />
@@ -193,6 +194,7 @@ export default function Page() {
         <Words id="files">
           <p>Every project stays in this browser until you delete it. A project file takes it to another device, or keeps a copy in a safe place.</p>
           <p>Nothing has to be saved by hand, and everything in the editor can be undone.</p>
+          <p>The estimate in the editor can go on to a spreadsheet or an invoice. “Save as CSV” writes one row for every line, with its quantity, its price and its tax. Together the rows come to exactly the same total.</p>
           <a className="key" data-tone="action" data-size="large" href="/editor/">
             Open editor
           </a>

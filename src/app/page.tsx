@@ -3,6 +3,7 @@ import { Rules } from "@/home/Rules";
 import { Sites } from "@/home/Sites";
 import { ShopProvider } from "@/home/shop";
 import { Till } from "@/home/Till";
+import { site } from "./meta";
 
 export default function Home() {
   return (
@@ -11,8 +12,8 @@ export default function Home() {
         <div className="wide">
           <Till>
             <div className="till-intro">
-              <h1>Let your website do the sums</h1>
-              <p>Build a price calculator by clicking on it, then paste it into any page. Your visitors choose, the total follows, and nobody has to write back for a quote.</p>
+              <h1>{site.headline}</h1>
+              <p>Click on its texts and prices to make it yours, then paste it into any page. Your visitors choose what they want and see the price at once, and nobody has to write to you for a quote.</p>
             </div>
           </Till>
         </div>

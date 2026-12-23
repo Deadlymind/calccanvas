@@ -40,6 +40,35 @@ async function choose(page: Page, name: string, file: { name: string; text: stri
   const chooser = await opened;
   await chooser.setFiles({ name: file.name, mimeType: "application/json", buffer: Buffer.from(file.text) });
 }
+/** A calculator with everything in it that can go wrong: a price that nobody shares, a question that waits, and a day. */
+const shared = {
+  version: 2,
+  title: "Share a castle",
+  currency: "GBP",
+  locale: "en-GB",
+  style: "classic",
+  questions: [
+    { key: "guests", kind: "stepper", name: "How many guests?", min: 0, max: 12, start: 10, way: "formula", formula: "100 / guests" },
+    { key: "helper", kind: "switch", name: "Helper", start: false, way: "each", rate: 5 },
+    { key: "hours", kind: "number", name: "Hours", min: 1, max: 8, start: 2, way: "each", rate: 10, showIf: "helper" },
+    { key: "day", kind: "date", name: "Day", start: "", way: "formula", rate: 90, formula: "if(weekend(day), rate, 0)" },
+  ],
+  fee: 15,
+  tax: 10,
+  deposit: 20,
+  compare: true,
+  request: { way: "form", address: "https://forms.example/share" },
+};
+async function openProject(page: Page, project: Record<string, unknown> & { title: string }): Promise<void> {
+  await openEditor(page);
+  await choose(page, "ControlOrMeta+o", { name: "project.json", text: JSON.stringify(project) });
+  await expect(page.getByRole("textbox", { name: "Title", exact: true })).toHaveText(project.title);
+}
+/** The page that the open project becomes. */
+async function exported(page: Page): Promise<string> {
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download HTML" }).click()]);
+  return textOf(download);
+}
 /** Makes words as long as they can get in other languages, by almost half. */
 async function lengthen(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -104,7 +133,11 @@ test.describe("the till", () => {
     await till.locator(".drawer").getByLabel("Helper").fill("40");
     await expect(display(page)).toHaveText(says("£383.28"));
     await picture(page, "app-home-changed");
-    await page.getByRole("link", { name: "Open this in the editor" }).click();
+    await till.getByRole("button", { name: "Copy estimate" }).click();
+    await expect(page.locator(".k-toasts")).toContainText("Copied");
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied.split("\n")).toEqual(["Price your party", "", "Castle: Pirate ship, £165.00", "Hours: 5 hours, £30.00", "Children: 18 children", "Popcorn machine: £44.40", "On a weekend: Yes", "Helpers: £80.00", "Weekend surcharge: £63.88", "Estimated total: £383.28", "", "Delivery and setting up are included within 20 miles."]);
+    await page.getByRole("link", { name: "Build your own calculator" }).click();
     await page.waitForURL("**/editor/");
     await settle(page);
     await expect(display(page)).toHaveText(says("£383.28"));
@@ -281,6 +314,102 @@ test.describe("the editor", () => {
     await panel(page).getByRole("button", { name: "children", exact: true }).click();
     await expect(formula).toHaveValue("30 + rate * children");
     await expect(display(page)).toHaveText(says("£341.28"));
+    // The title of a question is not its name in formulas.
+    await formula.fill("30 + 2 * On a weekend");
+    await expect(panel(page).getByRole("alert")).toHaveText("In formulas this answer is called “weekend”, in one word.");
+  });
+
+  test("asks about a formula that may mean something else", async ({ page }) => {
+    await openEditor(page);
+    await names(page).nth(3).click();
+    const formula = panel(page).getByRole("textbox", { name: "Formula" });
+    await formula.fill("min(children * 1,5, 80)");
+    const note = panel(page).locator(".field-doubt");
+    await expect(note).toHaveText("“1,5” counts as two values. For one number write 1.5, for two put a space after the comma.");
+    await picture(page, "app-editor-doubt");
+    // It counts as it stands: the smallest of 18, 5 and 80, and a fifth of it for the weekend.
+    await expect(display(page)).toHaveText(says("£294.00"));
+    await page.getByRole("tab", { name: "Money" }).click();
+    await page.getByRole("button", { name: "Have a look at 1 formula" }).click();
+    await expect(formula).toBeFocused();
+    // Nothing is wrong with it, so nothing is held back. But it is said once more.
+    await exported(page);
+    await expect(page.locator(".k-toasts")).toContainText("Have a look at this formula.");
+    // 18 times 1.5 are 27.
+    await formula.fill("min(children * 1,5; 80)");
+    await expect(note).toHaveCount(0);
+    await expect(display(page)).toHaveText(says("£320.40"));
+  });
+
+  test("reads prices the way the language of the page writes them", async ({ page }) => {
+    await openEditor(page, "/editor/?lang=de");
+    const sum = page.locator(".machine .display output");
+    await expect(sum).toContainText("341,28");
+    await page.locator("#tab-money").click();
+    const fee = panel(page).locator(".amount input").first();
+    await fee.fill("1.250,50");
+    await fee.press("Tab");
+    // The fee, and a fifth of it for the weekend.
+    await expect(sum).toContainText("1.841,88");
+    // No number at all: it stays there to be repaired, and the last one still counts.
+    await fee.fill("12 50 7");
+    await fee.press("Tab");
+    await expect(panel(page).locator(".field-wrong")).toBeVisible();
+    await expect(fee).toHaveValue("12 50 7");
+    await expect(sum).toContainText("1.841,88");
+  });
+
+  test("takes a double click for one click", async ({ page }) => {
+    await openEditor(page);
+    const files: string[] = [];
+    page.on("download", (one) => files.push(one.suggestedFilename()));
+    const tests = page.getByRole("region", { name: "Test orders" });
+    await page.getByRole("button", { name: "Download HTML" }).dblclick();
+    await tests.getByRole("button", { name: "Save as CSV" }).dblclick();
+    await tests.getByRole("button", { name: "Keep this order" }).dblclick();
+    await expect(tests.getByRole("textbox", { name: "Name of the order" })).toHaveCount(3);
+    await page.waitForTimeout(500);
+    await expect(tests.getByRole("textbox", { name: "Name of the order" })).toHaveCount(3);
+    expect(files.sort()).toEqual(["Price your party.csv", "Price your party.html"]);
+  });
+
+  test("turns the estimate into a table for an invoice", async ({ page }) => {
+    await openEditor(page);
+    const tests = page.getByRole("region", { name: "Test orders" });
+    await page.getByRole("tab", { name: "Money" }).click();
+    await panel(page).getByLabel("Minimum order").fill("400");
+    await panel(page).getByLabel("Discount (%)").fill("10");
+    await panel(page).getByLabel("Tax (%)").fill("20");
+    // 341.28 less 34.13 are 307.15, raised by 92.85 to 400, and 80 of tax on it.
+    await expect(display(page)).toHaveText(says("£480.00"));
+    const [download] = await Promise.all([page.waitForEvent("download"), tests.getByRole("button", { name: "Save as CSV" }).click()]);
+    expect(download.suggestedFilename()).toBe("Price your party.csv");
+    expect((await textOf(download)).split("\r\n")).toEqual([
+      "\uFEFFDescription,Quantity,Unit price,Tax,Currency",
+      "Castle: Dragon slide,1,140.00,20%,GBP",
+      "Hours: 5 hours,1,30.00,20%,GBP",
+      "Children: 18 children,1,0.00,20%,GBP",
+      "Popcorn machine,1,44.40,20%,GBP",
+      "On a weekend: Yes,1,0.00,20%,GBP",
+      "Helpers,1,70.00,20%,GBP",
+      "Weekend surcharge,1,56.88,20%,GBP",
+      "10% discount,1,-34.13,20%,GBP",
+      "Minimum order: raised to £400.00,1,92.85,20%,GBP",
+      "",
+    ]);
+    // Without a price there is no table, and the key says why.
+    const send = tests.getByRole("button", { name: "Send to…" });
+    await names(page).nth(3).click();
+    const formula = panel(page).getByRole("textbox", { name: "Formula" });
+    await formula.fill("1 / 0");
+    await expect(send).toBeDisabled();
+    await expect(send).toHaveAttribute("title", "No price for these answers");
+    await tests.getByRole("button", { name: "Save as CSV" }).click();
+    await expect(page.locator(".k-toasts")).toContainText("There is no price for these answers, so there is nothing to save.");
+    await formula.fill("30");
+    await send.click();
+    await expect(page.getByRole("button", { name: /^Clean up the rows/ })).toBeVisible();
+    await picture(page, "app-editor-send");
   });
 
   test("runs commands on the project as it is now", async ({ page }) => {
@@ -355,6 +484,10 @@ test.describe("the editor", () => {
     await panel(page).getByRole("switch", { name: "Only pieces above a step get its price" }).click();
     // 25 at 14.50, 75 at 11.90 and the second colour.
     await expect(display(page)).toHaveText(says("€1,315.00"));
+    // "Above 25" begins with the 26th, on the stairs and in the field.
+    await expect(panel(page).locator(".stairs small").first()).toHaveText("1–25");
+    await expect(panel(page).getByLabel("Above a quantity of").first()).toHaveValue("25");
+    await picture(page, "app-editor-above");
     await names(page).nth(2).click();
     await panel(page).getByRole("button", { name: "Add an option" }).click();
     await panel(page).getByLabel("Option 4").fill("Hemp");
@@ -533,6 +666,99 @@ test.describe("the editor", () => {
 });
 
 test.describe("what comes out", () => {
+  test("asks for no price where a formula fails, wherever a price stands", async ({ page, context }) => {
+    let sent = new URLSearchParams();
+    await context.route("https://forms.example/**", (route) => {
+      sent = new URLSearchParams(route.request().postData() ?? "");
+      return route.fulfill({ contentType: "text/html", body: "Thank you" });
+    });
+    const none = "These answers cannot be priced automatically. Please get in touch.";
+    await openProject(page, shared);
+    // 100 for ten people, 15 for every order and a tenth of tax.
+    await expect(display(page)).toHaveText(says("£27.50"));
+    // The editor has found the answers without a price by itself.
+    await page.getByRole("button", { name: "Some answers have no price" }).click();
+    await expect(display(page)).toHaveText("No price for these answers: ?");
+    await expect(page.locator(".canvas .sums:visible")).toHaveCount(0);
+    await picture(page, "app-editor-no-price");
+    const { site, problems } = await elsewhere(context, await exported(page));
+    await expect(page.locator(".k-toasts")).toContainText("Whoever chooses them is asked to get in touch.");
+
+    const total = site.locator(".total-sum");
+    await expect(total).toHaveText("£27.50");
+    await site.getByRole("button", { name: "Keep to compare" }).click();
+    await site.getByRole("spinbutton", { name: "How many guests?" }).fill("0");
+    await expect(total).toHaveText("?");
+    await expect(site.locator(".trouble")).toHaveText(none);
+    // No subtotal, no tax and no deposit of something that is not known.
+    await expect(site.locator(".sums:visible")).toHaveCount(0);
+    await site.getByRole("button", { name: "Keep to compare" }).click();
+    await expect(site.locator(".kept-total")).toHaveText(["£27.50", "?"]);
+    await expect(site.locator(".kept-total[data-lowest]")).toHaveCount(0);
+    await picture(site, "app-export-no-price");
+    await site.getByRole("button", { name: "Copy estimate" }).click();
+    await expect(site.getByRole("button", { name: "Copied" })).toBeVisible();
+    expect((await site.evaluate(() => navigator.clipboard.readText())).split("\n")).toEqual(["Share a castle", "", "How many guests? 0, ?", "Base fee: £15.00", `Estimated total: ${none}`]);
+    await site.getByRole("button", { name: "Request a quote" }).click();
+    await site.getByLabel("Your name").fill("Ada");
+    await site.getByLabel("Your email").fill("ada@bounce.example");
+    await Promise.all([context.waitForEvent("page"), site.getByRole("button", { name: "Send request" }).click()]);
+    await expect.poll(() => sent.get("total")).toBe("?");
+    expect(sent.get("quote")).toContain(none);
+    // The hours are only asked together with a helper, and nobody wanted one.
+    expect(JSON.parse(sent.get("answers") ?? "")).toEqual({ guests: 0, helper: false, day: "" });
+    expect(problems).toEqual([]);
+  });
+
+  test("says why an answer was not taken as it was typed", async ({ page, context }) => {
+    await openProject(page, shared);
+    const { site, problems } = await elsewhere(context, await exported(page));
+    const total = site.locator(".total-sum");
+    const note = site.locator(".limit:visible");
+    const guests = site.getByRole("spinbutton", { name: "How many guests?" });
+    await guests.fill("500");
+    await guests.press("Tab");
+    await expect(guests).toHaveValue("12");
+    await expect(note).toHaveText("Only numbers from 0 to 12 are possible here.");
+    await expect(guests).toHaveAccessibleDescription("Only numbers from 0 to 12 are possible here.");
+    // 8.33 and 15, and 2.33 of tax.
+    await expect(total).toHaveText("£25.66");
+    await picture(site, "app-export-limit");
+    // At its end a button does nothing any more, and the keyboard stays where it is.
+    const more = site.getByRole("button", { name: "How many guests?: one more" });
+    await more.focus();
+    await site.keyboard.press("Enter");
+    await expect(guests).toHaveValue("12");
+    await expect(more).toBeFocused();
+    await expect(more).toHaveAttribute("aria-disabled", "true");
+    await expect(note).toHaveCount(0);
+
+    // A Saturday long ago costs nothing, because nobody can have it. One that comes is on a weekend.
+    const day = site.getByLabel("Day", { exact: true });
+    await day.fill("2020-01-04");
+    await expect(note).toHaveText("Please choose a day from today on.");
+    await expect(total).toHaveText("£25.66");
+    const saturday = new Date();
+    saturday.setDate(saturday.getDate() + 13 - saturday.getDay());
+    await day.fill([saturday.getFullYear(), `${saturday.getMonth() + 1}`.padStart(2, "0"), `${saturday.getDate()}`.padStart(2, "0")].join("-"));
+    await expect(note).toHaveCount(0);
+    await expect(total).toHaveText("£124.66");
+    expect(problems).toEqual([]);
+  });
+
+  test("cuts a mail that would be too long to open, and says so", async ({ page, context }) => {
+    const questions = Array.from({ length: 24 }, (_, index) => ({ kind: "number", name: `Кількість надувних замків для гостей ${index + 1}`, min: 0, max: 9, start: 1, way: "each", rate: 2 }));
+    await openProject(page, { ...shared, title: "Ціна свята", questions, request: { way: "mail", mail: "hello@bounce.example" } });
+    const { site, problems } = await elsewhere(context, await exported(page));
+    const href = (await site.getByRole("link", { name: "Request a quote" }).getAttribute("href")) ?? "";
+    // Windows opens no mail for an address that is much longer.
+    expect(href.length).toBeLessThanOrEqual(1900);
+    // 24 times 2 and 15 are 63, and a tenth of tax.
+    expect(new URL(href).searchParams.get("body")).toMatch(/Estimated total: £69\.30$/);
+    await expect(site.getByText("The estimate is too long for a mail. Please copy it and paste it there.")).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
   test("is a page that comes to the same totals", async ({ page, context }) => {
     await openEditor(page, "/editor/?template=shirts");
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download HTML" }).click()]);
@@ -567,7 +793,7 @@ test.describe("what comes out", () => {
     await site.mouse.down();
     await expect(children).toHaveValue("4");
     await site.mouse.up();
-    // The button switched itself off under the finger. It must not go on counting.
+    // The button reached its end under the finger. It must not go on counting.
     await site.getByRole("button", { name: "Children: one more" }).click();
     await site.waitForTimeout(400);
     await expect(children).toHaveValue("5");
@@ -626,6 +852,9 @@ test.describe("what comes out", () => {
     const inside = framed.site.frameLocator("iframe");
     await expect(inside.locator(".total-sum")).toHaveText("£341.28");
     expect(await inside.locator("html").evaluate((root) => root.scrollHeight <= root.clientHeight + 1)).toBe(true);
+    // Cut off from the page, but not from the clipboard.
+    await inside.getByRole("button", { name: "Copy estimate" }).click();
+    await expect(inside.getByRole("button", { name: "Copied" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   });
@@ -651,15 +880,11 @@ test.describe("what comes out", () => {
       });
     });
     const sheets = (site: Page) => site.evaluate(() => (window as unknown as { sheets: string[][] }).sheets);
-    const exported = async () => {
-      const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download HTML" }).click()]);
-      return textOf(download);
-    };
 
     await page.getByRole("tab", { name: "Visitors" }).click();
     await panel(page).getByText("By mail", { exact: true }).click();
     await panel(page).getByLabel("Your mail address").fill("hello@bounce.example");
-    const { site, problems } = await elsewhere(context, await exported());
+    const { site, problems } = await elsewhere(context, await exported(page));
     await site.getByRole("button", { name: "Copy estimate" }).click();
     await expect(site.getByRole("button", { name: "Copied" })).toBeVisible();
     expect(await site.evaluate(() => navigator.clipboard.readText())).toBe(estimate.join("\n"));
@@ -681,7 +906,7 @@ test.describe("what comes out", () => {
     await page.getByRole("tab", { name: "Look" }).click();
     for (const look of ["Like the page", "Classic", "Counter", "Night", "Poster", "Sketch"]) {
       await panel(page).getByText(look, { exact: true }).click();
-      const { site: paper } = await elsewhere(context, await exported());
+      const { site: paper } = await elsewhere(context, await exported(page));
       await paper.emulateMedia({ media: "print", colorScheme: "dark" });
       await paper.evaluate(() => dispatchEvent(new Event("beforeprint")));
       await expect(paper.locator(".dated"), look).toHaveText(date);
@@ -971,7 +1196,9 @@ for (const theme of ["light", "dark"] as const) {
     await panel(page).getByLabel("Address that receives the form").fill("https://forms.example/bounce");
     const calculator = page.locator(".sheet");
     await calculator.getByRole("button", { name: "Request a quote" }).click();
-    for (let time = 0; time < 2; time += 1) await calculator.getByRole("button", { name: "Keep to compare" }).click();
+    await calculator.getByRole("button", { name: "Keep to compare" }).click();
+    await calculator.getByRole("switch", { name: "On a weekend" }).click();
+    await calculator.getByRole("button", { name: "Keep to compare" }).click();
     await check("visitors");
     await page.locator(".project-button").click();
     await check("projects");

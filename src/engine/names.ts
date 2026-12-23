@@ -1,13 +1,17 @@
 // The short names that formulas use for the questions of a calculator.
 const reserved = new Set(["rate", "subtotal", "and", "or", "not", "true", "false"]);
 
-/** "How many children?" becomes how_many_children. Letters of every script stay as they are. */
-export function nameFor(text: string, taken: readonly string[] = []): string {
-  const words = text
+/** Größe becomes große and café becomes cafe. Other scripts keep their marks: й and ё are letters of their own. */
+export const bare = (text: string): string =>
+  text
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/(\p{Script=Latin})[\u0300-\u036f]+/gu, "$1")
     .normalize("NFC")
-    .toLowerCase()
+    .toLowerCase();
+
+/** "How many children?" becomes how_many_children. */
+export function nameFor(text: string, taken: readonly string[] = []): string {
+  const words = bare(text)
     .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean);
   // A name cannot begin with a number, or it would be read as one.

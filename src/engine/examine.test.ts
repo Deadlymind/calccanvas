@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Config } from "./config";
-import { examine, layOpen, problemsOf, rename, renameEverywhere, rowsOf, writeRows } from "./examine";
+import { doubt, examine, layOpen, problemsOf, rename, renameEverywhere, rowsOf, writeRows } from "./examine";
 import type { Node, Value } from "./formula";
 import { math, quotes } from "./kit";
 import { nameFor } from "./names";
@@ -22,6 +22,30 @@ it("finds mistakes in parts that are not in use yet", () => {
   expect(check("day * 3", move)).toBe("“day” is a date, not a number. Use weekend(day), weekday(day), month(day) or daysuntil(day).");
   expect(check("weekend and hours > 4", castle, "condition")).toBeUndefined();
   expect(problemsOf(castle)).toEqual([]);
+});
+
+it("knows which answer is meant when its title is written instead of its name", () => {
+  const ask = (key: string, name: string) => ({ ...castle.questions[1], key, name });
+  const config = { ...castle, questions: [ask("extra_hours", "Extra hours"), ask("anzahl_der_gaste", "Anzahl der Gäste"), ask("grosse", "Größe"), castle.questions[0]] };
+  expect(check("Extra hours * 2", config)).toBe("In formulas this answer is called “extra_hours”, in one word.");
+  expect(check("2 * Anzahl der Gäste", config)).toBe("In formulas this answer is called “anzahl_der_gaste”, in one word.");
+  expect(check("gäste * 2", config)).toBe("There is no answer called “gäste”. Did you mean “anzahl_der_gaste”?");
+  expect(check("Größe * 2", config)).toBe("There is no answer called “größe”. Did you mean “grosse”?");
+  expect(check("groesse * 2", config)).toBe("There is no answer called “groesse”. Did you mean “grosse”?");
+  expect(check("if(castle = dragon, 1, 2)", config)).toBe("“dragon” is an option, so it needs quotation marks: \"dragon\".");
+});
+
+it("asks about formulas that count in another way than they look", () => {
+  const ask = (source: string, locale = "en-GB") => {
+    const found = doubt({ where: "x", source, wants: "amount", rate: true, subtotal: true }, { ...castle, locale });
+    return found && [found.text.replace(/\{(\w+)\}/g, (_, name: string) => found.values[name]), source.slice(found.at, found.to)];
+  };
+  expect(ask("min(hours * 1,5, 8)")).toEqual(["“1,5” counts as two values. For one number write 1.5, for two put a space after the comma.", "1,5"]);
+  expect(ask("subtotal + 10%")).toEqual(["“10%” alone is a very small number: 10% is 0.1. For a share of what stands before it, write subtotal * (1 + 10%).", "10%"]);
+  expect(ask("hours * 2 - children - rate%")?.[0]).toMatch(/write \(hours \* 2 - children\) \* \(1 - rate%\)\.$/);
+  expect(ask("1.250 * hours", "de-DE")).toEqual(["“1.250” counts as 1.25, because a point stands before the decimals. For a thousand write 1250.", "1.250"]);
+  // What is meant as it stands is left in peace.
+  for (const source of ["1.250 * hours", "max(1, 5)", "min(hours * 1,5; 8)", "if(hours>3,50,0)", "hours * (1 + 10%)", "subtotal * 110%", "rate% * subtotal", "hours +"]) expect(ask(source)).toBeUndefined();
 });
 
 it("looks at both ends of an if", () => {
@@ -73,5 +97,5 @@ it("lays a formula open from the inside out", () => {
 });
 
 it("makes names that formulas can use", () => {
-  expect(["How many children?", "48-hour turnaround", "Café für alle", "城のサイズ", "123", "Rate"].map((text) => nameFor(text, ["rate_2"]))).toEqual(["how_many_children", "hour_turnaround", "cafe_fur_alle", "城のサイズ", "answer", "rate_3"]);
+  expect(["How many children?", "48-hour turnaround", "Café für alle", "城のサイズ", "123", "Rate", "Количество гостей", "Объём ёлки"].map((text) => nameFor(text, ["rate_2"]))).toEqual(["how_many_children", "hour_turnaround", "cafe_fur_alle", "城のサイズ", "answer", "rate_3", "количество_гостей", "объём_ёлки"]);
 });

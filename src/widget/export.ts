@@ -70,4 +70,4 @@ export const page = (config: Config, sealed = false): string => `<!doctype html>
 
 /** For places that do not allow scripts: the page in a frame that is cut off from everything around it. */
 export const frame = (config: Config, height: number): string =>
-  `<iframe title="${escapeHtml(config.title)}" lang="${escapeHtml(locale())}" sandbox="allow-scripts allow-modals allow-forms allow-popups allow-popups-to-escape-sandbox" style="width:100%;height:${Math.ceil(height)}px;border:0" srcdoc="${escapeHtml(page(config, true))}"></iframe>`;
+  `<iframe title="${escapeHtml(config.title)}" lang="${escapeHtml(locale())}" sandbox="allow-scripts allow-modals allow-forms allow-popups allow-popups-to-escape-sandbox" allow="clipboard-write" style="width:100%;height:${Math.ceil(height)}px;border:0" srcdoc="${escapeHtml(page(config, true))}"></iframe>`;

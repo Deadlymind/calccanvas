@@ -10,6 +10,12 @@
 .dark .field-box.formula-box {
   --slip: #ff9d8f;
 }
+[data-doubt] > .field-box.formula-box {
+  --slip: #8a5a00;
+}
+.dark [data-doubt] > .field-box.formula-box {
+  --slip: #f0c35b;
+}
 /* The same text lies behind the field and gives it its height; it carries the underline. */
 .formula-marks,
 .formula-box textarea {

@@ -1,6 +1,7 @@
 // Turns a picture file into something small enough to travel inside a page.
 import { limits } from "@/engine/project";
 import { t } from "@/i18n";
+import { picture as paint } from "@/kit";
 
 const most = { width: 640, height: 480 };
 const readable = () => new Error(t("This picture could not be read. Use a PNG, JPG, WebP, GIF or SVG file."));
@@ -12,7 +13,6 @@ const asAddress = (blob: Blob): Promise<string> =>
     reader.onerror = () => reject(readable());
     reader.readAsDataURL(blob);
   });
-const paint = (canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 
 export async function pictureOf(file: File): Promise<string> {
   // Drawings stay drawings as long as they are small: they are sharp at every size.
@@ -33,8 +33,7 @@ export async function pictureOf(file: File): Promise<string> {
     if (!context) throw readable();
     context.drawImage(picture, 0, 0, canvas.width, canvas.height);
     // WebP keeps see-through parts. Browsers that cannot write it answer with a PNG.
-    const blob = await paint(canvas, "image/webp", 0.86);
-    const address = blob ? await asAddress(blob) : "";
+    const address = await paint(canvas, "image/webp", 0.86).then(asAddress, () => "");
     if (address && address.length <= limits.picture) {
       picture.close();
       return address;

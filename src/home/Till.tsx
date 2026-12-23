@@ -132,12 +132,12 @@ function Receipt() {
   const amountOf = (key: string) => written.quote.lines.find((line) => (line.from === "own" ? `own-${line.key}` : line.key) === key)?.amount ?? 0n;
   const largest = lines.reduce((most, { key }) => (amountOf(key) > most ? amountOf(key) : most), 1n);
   return (
-    <section className="paper" aria-label={t("Receipt")} data-user-content="">
+    <section className="paper" aria-label={t("Estimate")} data-user-content="">
       <div className="paper-sheet">
         <p className="paper-shop" translate="no">
           Bounce & Sons
         </p>
-        <p className="paper-note">{t("An invented business. The arithmetic is real.")}</p>
+        <p className="paper-note">{t("A made-up castle hire, as an example")}</p>
         <ul>
           {lines.map(({ key, name }) => {
             const row = written.items.find((item) => item.key === key);
@@ -173,7 +173,7 @@ function Drawer() {
   const own = (key: string) => config.own.find((line) => line.key === key)?.rate ?? 0;
   return (
     <fieldset className="drawer enamel" data-user-content="">
-      <legend>{t("The price list. Change a price and the till recounts.")}</legend>
+      <legend>{t("The price list. Change a price, and the total follows.")}</legend>
       <div className="drawer-boxes">
         {question(shop, "castle").options.map((option) => (
           <AmountField key={option.key} label={option.name} value={option.price} min={0} max={9999} step={5} {...sign} onChange={(price) => setOption(option.key, price)} />
@@ -194,10 +194,6 @@ export function Till({ children }: { children: ReactNode }) {
   const { draft, config, answers, written, touched, reopen } = useShop();
   const words = wordsOf();
   const lost = written.quote.faults.length > 0;
-  const summary = () => {
-    const { items, sums, total } = quotes.write(config, answers, today(), words);
-    return [config.title, ...[...items, ...sums].map((row) => `${row.name}: ${[row.detail, row.amount].filter(Boolean).join(", ")}`), `${words.total}: ${total}`].join("\n");
-  };
   return (
     <div className="till">
       {children}
@@ -205,14 +201,14 @@ export function Till({ children }: { children: ReactNode }) {
       <div className="till-body enamel" data-user-content="">
         <div className="till-slot" aria-hidden="true" />
         <div className="till-side">
-          <Display label={lost ? t("No price for these answers") : words.total} total={lost ? "?" : written.total} />
+          <Display label={lost ? t("No price for these answers") : words.total} total={written.total} />
           <a className="key" data-tone="action" data-size="large" href="/editor/" onClick={() => handOver({ ...draft, questions: draft.questions.map((one) => ({ ...one, start: answers[one.key] ?? one.start })) })}>
-            {t("Open this in the editor")}
+            {t("Build your own calculator")}
           </a>
           <div className="till-small">
-            <button type="button" className="key" data-size="small" onClick={() => void copy(summary(), t("Copied the receipt"))}>
+            <button type="button" className="key" data-size="small" onClick={() => void copy(quotes.tell(config, answers, today(), words), words.copied)}>
               <Copy size={17} aria-hidden="true" />
-              {t("Copy receipt")}
+              {words.copy}
             </button>
             <button type="button" className="key" data-size="small" disabled={!touched} title={touched ? undefined : t("Nothing has changed yet")} onClick={reopen}>
               <RotateCcw size={17} aria-hidden="true" />

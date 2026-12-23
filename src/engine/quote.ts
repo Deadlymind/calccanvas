@@ -8,10 +8,18 @@ import type { FormulaKit, Node, Parsed, Scope, Slip, Value } from "./formula";
 import type { MathKit, Num } from "./number";
 
 /** Amounts are whole numbers of the smallest coin, so that nothing gets lost. */
-export type Line = { key: string; from: "question" | "fee" | "own"; amount: bigint };
+export type Line = {
+  key: string;
+  from: "question" | "fee" | "own";
+  amount: bigint;
+  /** This amount stands on a formula that fails, so nobody may read it. */
+  lost?: boolean;
+};
 export type Fault = { where: string; slip: Slip };
 export type Quote = {
   lines: Line[];
+  /** What is taken off beyond the price. It is not paid out. */
+  floor: bigint;
   subtotal: bigint;
   discount: bigint;
   /** What the minimum order adds. */
@@ -24,9 +32,20 @@ export type Quote = {
 };
 export type Note = (node: Node, value: Value) => void;
 /** One line of the written quote. No amount means that the line only says something. */
-export type Row = { key: string; name: string; detail?: string; amount?: string };
+export type Row = {
+  key: string;
+  name: string;
+  detail?: string;
+  amount?: string;
+  /** The amount in the smallest coin, on every line that the total is made of. */
+  coins?: bigint;
+  /** So many times this price is the amount. The answer without its price is `answer`. */
+  times?: { count: Num; price: Num; answer: string };
+};
+/** When a formula fails, the total is a question mark and there are no sums. */
 export type Written = { quote: Quote; items: Row[]; sums: Row[]; after: Row[]; total: string };
-export type QuoteWords = Record<"fee" | "included" | "yes" | "discount" | "minimum" | "minimumNote" | "subtotal" | "tax" | "taxed" | "deposit" | "balance", string>;
+export type QuoteWords = Record<"fee" | "included" | "yes" | "floor" | "discount" | "minimum" | "minimumNote" | "subtotal" | "tax" | "taxed" | "deposit" | "balance", string>;
+export type TellWords = QuoteWords & Record<"total" | "fault", string>;
 type Place = { at: number; to: number };
 
 export function createQuote(math: MathKit, formula: FormulaKit) {
@@ -79,14 +98,14 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
     const style = styleOf(currency, locale, 6);
     return (value: Num): string => tidy(style.format(math.plain(value) as Intl.StringNumericLiteral));
   };
-  /** What was answered, in words, or nothing when there is nothing to put on a quote. */
-  const chosen = (config: Config, question: Question, answers: Answers): string | undefined => {
+  /** What was answered, in words, or nothing when there is nothing to put on a quote. A zero is worth saying where it is why a price fails. */
+  const chosen = (config: Config, question: Question, answers: Answers, zero = question.way === "none"): string | undefined => {
     const answer = settle(question, answers[question.key]);
     if (question.kind === "switch") return answer ? "" : undefined;
     if (isChoice(question)) return question.options.find((option) => option.key === answer)?.name;
     const locale = config.locale ?? "en-US";
     if (question.kind === "date") return answer ? new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(Date.parse(String(answer))) : undefined;
-    if (!answer && question.way !== "none") return undefined;
+    if (!answer && !zero) return undefined;
     return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }).format(Number(answer))} ${question.unit}`.trim();
   };
 
@@ -118,6 +137,23 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
     const share = (amount: bigint, percent: number): bigint => math.whole(math.times(math.make(amount), math.over(math.from(percent), math.make(100n))));
 
     const faults: Fault[] = [];
+    // How often something has failed, or has been read that stands on a failure.
+    let harm = 0;
+    const shaky = new Set<string>();
+    let unsure = false;
+    /** Works a step out once. A step that stands on a failure stays doubtful for everybody who asks for it. */
+    const remember = <T>(memory: Map<string, T>, key: string, step: string, work: () => T): T => {
+      const before = memory.get(key);
+      if (before !== undefined) {
+        if (shaky.has(step)) harm += 1;
+        return before;
+      }
+      const calm = harm;
+      const result = work();
+      memory.set(key, result);
+      if (harm > calm) shaky.add(step);
+      return result;
+    };
     const visible = new Map<string, boolean>();
     const costs = new Map<string, bigint>();
     const busy: string[] = [];
@@ -130,6 +166,7 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
       } catch (error) {
         if (!(error instanceof Error) || !("at" in error)) throw error;
         faults.push({ where, slip: error as Slip });
+        harm += 1;
         return otherwise;
       }
     };
@@ -148,11 +185,8 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
 
     const shows = (question: Question, place = start): boolean => {
       if (!question.showIf.trim()) return true;
-      const before = visible.get(question.key);
-      if (before !== undefined) return before;
-      const result = once(`?${question.key}`, place, () => attempt(`${question.key}.showIf`, () => formula.holds(formula.evaluate(parsed(question.showIf).node, scopeOf())), true));
-      visible.set(question.key, result);
-      return result;
+      const step = `?${question.key}`;
+      return remember(visible, question.key, step, () => once(step, place, () => attempt(`${question.key}.showIf`, () => formula.holds(formula.evaluate(parsed(question.showIf).node, scopeOf())), true)));
     };
     /** The answer, as formulas see it. A question that is not asked has no answer. */
     const answerOf = (question: Question, place = start): Value => {
@@ -212,11 +246,8 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
     };
     /** What a question adds to the quote. */
     const costOf = (question: Question, place = start): bigint => {
-      const before = costs.get(question.key);
-      if (before !== undefined) return before;
-      const amount = once(`=${question.key}`, place, () => attempt(`${question.key}.formula`, () => coins(worth(question)), 0n));
-      costs.set(question.key, amount);
-      return amount;
+      const step = `=${question.key}`;
+      return remember(costs, question.key, step, () => once(step, place, () => attempt(`${question.key}.formula`, () => coins(worth(question)), 0n)));
     };
     /** What the names in a formula mean. "rate" and "subtotal" only exist where they make sense. */
     const scopeOf = (rate?: Num, subtotal?: bigint): Scope => ({
@@ -227,6 +258,7 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
         if (name === "rate") return rate;
         if (name !== "subtotal") return undefined;
         if (subtotal === undefined) throw formula.slip("“subtotal” only works in lines of your own, because the questions are what it adds up.", place);
+        if (unsure) harm += 1;
         return back(subtotal);
       },
       price: (name, place) => {
@@ -239,18 +271,27 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
 
     const quote = (): Quote => {
       faults.length = 0;
-      visible.clear();
-      costs.clear();
-      const lines: Line[] = config.questions.filter((question) => shows(question)).map((question) => ({ key: question.key, from: "question", amount: costOf(question) }));
+      harm = 0;
+      unsure = false;
+      for (const memory of [visible, costs, shaky]) memory.clear();
+      const lines: Line[] = [];
+      /** Notes a line, and whether something it is made of has failed. */
+      const enter = (key: string, from: Line["from"], work: () => bigint) => {
+        const calm = harm;
+        const amount = work();
+        const lost = harm > calm;
+        lines.push({ key, from, amount, ...(lost ? { lost } : {}) });
+        if (lost) unsure = true;
+        return amount;
+      };
+      for (const question of config.questions) if (shows(question)) enter(question.key, "question", () => costOf(question));
       const fee = coins(math.from(config.fee));
-      if (fee) lines.push({ key: "", from: "fee", amount: fee });
+      if (fee) enter("", "fee", () => fee);
       let subtotal = lines.reduce((sum, line) => sum + line.amount, 0n);
-      for (const line of config.own) {
-        const amount = attempt(`${line.key}.own`, () => coins(amountOf(line.formula, ownScope(line, subtotal))), 0n);
-        lines.push({ key: line.key, from: "own", amount });
-        subtotal += amount;
-      }
-      if (subtotal < 0n) subtotal = 0n;
+      for (const line of config.own) subtotal += enter(line.key, "own", () => attempt(`${line.key}.own`, () => coins(amountOf(line.formula, ownScope(line, subtotal))), 0n));
+      // More can be taken off than there is. Nobody gets money back, and the receipt says so.
+      const floor = subtotal < 0n ? -subtotal : 0n;
+      subtotal += floor;
       const discount = subtotal >= coins(math.from(config.threshold)) ? share(subtotal, config.discount) : 0n;
       const minimum = coins(math.from(config.minimum));
       const topUp = minimum > subtotal - discount ? minimum - (subtotal - discount) : 0n;
@@ -259,7 +300,7 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
       const tax = config.taxed ? math.whole(math.times(math.make(net), math.over(math.from(config.tax), math.add(math.from(config.tax), math.make(100n))))) : share(net, config.tax);
       const total = config.taxed ? net : net + tax;
       const deposit = share(total, config.deposit);
-      return { lines, subtotal, discount, topUp, tax, total, deposit, balance: total - deposit, faults: [...faults] };
+      return { lines, floor, subtotal, discount, topUp, tax, total, deposit, balance: total - deposit, faults: [...faults] };
     };
     /** One formula by itself, with a note of every part: that is what the brackets below a formula show. */
     const trace = (source: string, about: { rate?: Num; subtotal?: bigint }, note: Note): Value => formula.evaluate(parsed(source).node, scopeOf(about.rate, about.subtotal), note);
@@ -275,24 +316,26 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
     const each = priceOf(config.currency, config.locale);
     const percent = (value: number) => new Intl.NumberFormat(config.locale, { maximumFractionDigits: 6 }).format(value);
     const fill = (text: string, name: string, value: string) => text.replace(`{${name}}`, () => value);
-    // What cannot be worked out is not free of charge.
-    const lost = (where: string) => quote.faults.some((fault) => fault.where === where);
+    /** An amount that belongs to the total. What cannot be worked out is not free of charge. */
+    const priced = (coins: bigint, lost = false, nothing = money(0n)) => (lost ? { amount: "?" } : { amount: coins ? money(coins) : nothing, coins });
     const items = quote.lines.flatMap((line): Row[] => {
-      if (line.from === "fee") return [{ key: "fee", name: words.fee, amount: money(line.amount) }];
-      if (line.from === "own") {
-        const amount = lost(`${line.key}.own`) ? "?" : line.amount ? money(line.amount) : undefined;
-        return amount ? [{ key: `own-${line.key}`, name: config.own.find((one) => one.key === line.key)?.name ?? "", amount }] : [];
-      }
+      if (line.from === "fee") return [{ key: "fee", name: words.fee, ...priced(line.amount) }];
+      if (line.from === "own") return line.amount || line.lost ? [{ key: `own-${line.key}`, name: config.own.find((one) => one.key === line.key)?.name ?? "", ...priced(line.amount, line.lost) }] : [];
       const question = config.questions.find((one) => one.key === line.key);
-      const answer = question && chosen(config, question, answers);
-      if (!question || (answer === undefined && !line.amount)) return [];
+      const answer = question && chosen(config, question, answers, question.way === "none" || line.lost);
+      if (!question || (answer === undefined && !line.amount && !line.lost)) return [];
       if (question.way === "none") return [{ key: question.key, name: question.name, detail: answer || words.yes }];
       const price = books.each(question);
-      return [{ key: question.key, name: question.name, detail: price?.n ? `${answer} × ${each(price)}` : answer, amount: lost(`${question.key}.formula`) ? "?" : line.amount ? money(line.amount) : words.included }];
+      const count = books.answerOf(question);
+      const times = price?.n && answer && formula.isNumber(count) ? { count, price, answer } : undefined;
+      return [{ key: question.key, name: question.name, detail: times ? `${answer} × ${each(times.price)}` : answer, ...priced(line.amount, line.lost, words.included), ...(times ? { times } : {}) }];
     });
+    // A sum of something unknown is unknown, and half a total is a wrong one.
+    if (quote.faults.length) return { quote, items, sums: [], after: [], total: "?" };
+    if (quote.floor) items.push({ key: "floor", name: words.floor, ...priced(quote.floor) });
     const sums: Row[] = [];
-    if (quote.discount) sums.push({ key: "discount", name: fill(words.discount, "rate", percent(config.discount)), amount: money(-quote.discount) });
-    if (quote.topUp) sums.push({ key: "minimum", name: words.minimum, detail: fill(words.minimumNote, "amount", money(quote.subtotal - quote.discount + quote.topUp)), amount: money(quote.topUp) });
+    if (quote.discount) sums.push({ key: "discount", name: fill(words.discount, "rate", percent(config.discount)), ...priced(-quote.discount) });
+    if (quote.topUp) sums.push({ key: "minimum", name: words.minimum, detail: fill(words.minimumNote, "amount", money(quote.subtotal - quote.discount + quote.topUp)), ...priced(quote.topUp) });
     if (quote.tax && !config.taxed) sums.push({ key: "tax", name: fill(words.tax, "rate", percent(config.tax)), amount: money(quote.tax) });
     if (sums.length) sums.unshift({ key: "subtotal", name: words.subtotal, amount: money(quote.subtotal) });
     const after: Row[] = [];
@@ -301,6 +344,34 @@ export function createQuote(math: MathKit, formula: FormulaKit) {
     return { quote, items, sums, after, total: money(quote.total) };
   };
 
-  return { open, begin, fit, settle, chosen, write, moneyOf, priceOf, digitsOf, parsed, round, isChoice, isNumber };
+  /** A name and what belongs to it. After "Which castle?" no colon is needed. */
+  const join = (name: string, rest: string): string => (rest && name.trim() ? `${name}${/[:?!…。：？！؟]\s*$/.test(name) ? " " : ": "}${rest}` : name || rest);
+  const lineOf = ({ name, detail, amount }: Row): string => join(name, [detail, amount].filter(Boolean).join(", "));
+  /** The whole estimate as a text, for the clipboard and for messages. */
+  const tell = (config: Config, answers: Answers, today: number, words: TellWords): string => {
+    const { quote, items, sums, after, total } = write(config, answers, today, words);
+    return [config.title, "", ...items.map(lineOf), ...sums.map(lineOf), join(words.total, quote.faults.length ? words.fault : total), ...after.map(lineOf), ...(config.footer ? ["", config.footer] : [])].join("\n");
+  };
+
+  /**
+   * The address that opens a mail with the estimate in it. Some systems open nothing at all when it is longer than
+   * about 2000 characters, and a letter of another script takes six or nine of them. So a long estimate goes without
+   * the single prices, and a very long one is cut, which `whole` tells.
+   */
+  const mailOf = (config: Config, answers: Answers, today: number, words: TellWords): { address: string; whole: boolean } => {
+    const { quote, items, total } = write(config, answers, today, words);
+    const head = `mailto:${encodeURIComponent(config.request.mail).replace("%40", "@")}?subject=${encodeURIComponent([...config.title].slice(0, 80).join(""))}&body=`;
+    const addressOf = (text: string) => head + encodeURIComponent(text.replaceAll("\n", "\r\n"));
+    const whole = addressOf(tell(config, answers, today, words));
+    if (whole.length <= 1900) return { address: whole, whole: true };
+    const end = join(words.total, quote.faults.length ? words.fault : total);
+    const plain = items.map(({ name, times, detail, amount }) => join(name, times ? times.answer : (detail ?? amount ?? "")));
+    for (let count = plain.length; ; count -= 1) {
+      const address = addressOf([...plain.slice(0, count), ...(count < plain.length ? ["…"] : []), "", end].join("\n"));
+      if (address.length <= 1900 || !count) return { address, whole: count === plain.length };
+    }
+  };
+
+  return { open, begin, fit, settle, chosen, write, tell, mailOf, join, lineOf, moneyOf, priceOf, digitsOf, parsed, round, isChoice, isNumber };
 }
 export type QuoteKit = ReturnType<typeof createQuote>;

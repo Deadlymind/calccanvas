@@ -27,7 +27,7 @@ const rowFor = (question: Question): Row => ({
 });
 
 export function Condition({ question, onChange }: { question: Question; onChange: (showIf: string) => void }) {
-  const { config, problems } = useDesk();
+  const { config, problems, doubts } = useDesk();
   const source = question.showIf;
   // Some formulas are more than rows can say. They stay formulas, also while they are being written.
   const [formula, setFormula] = useState(() => source !== "" && !rowsOf(source, config));
@@ -60,7 +60,7 @@ export function Condition({ question, onChange }: { question: Question; onChange
   if (formula || !rows)
     return (
       <div className="condition">
-        <FormulaField label={t("Ask it only if")} value={source} onChange={onChange} problem={problem} names={others.map((one) => ({ name: one.key, title: one.name }))} />
+        <FormulaField label={t("Ask it only if")} value={source} onChange={onChange} problem={problem} doubt={doubts.find((one) => one.where === `${question.key}.showIf`)} names={others.map((one) => ({ name: one.key, title: one.name }))} />
         <div className="link-row">
           {rows ? (
             <button type="button" className="link-button" onClick={() => setFormula(false)}>

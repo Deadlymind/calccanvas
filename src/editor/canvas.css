@@ -130,7 +130,8 @@
   align-items: center;
   gap: 8px;
   min-height: 42px;
-  padding: 6px 14px 6px 11px;
+  padding-block: 6px;
+  padding-inline: 11px 14px;
   border-radius: 11px;
   background: var(--pad);
   box-shadow: 0 3px 0 var(--pad-edge);

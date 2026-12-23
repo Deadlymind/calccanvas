@@ -90,7 +90,7 @@ function OwnLines() {
             // biome-ignore lint/suspicious/noArrayIndexKey: a line has no mark of its own, and its fields stay with their place
             <li key={index}>
               <div className="own-head">
-                <TextField label={t("Name on the receipt")} value={line.name} onChange={(name) => change((now) => changeOwn(now, index, { name }), `own-name-${index}`)} />
+                <TextField label={t("Name on the estimate")} value={line.name} onChange={(name) => change((now) => changeOwn(now, index, { name }), `own-name-${index}`)} />
                 <button type="button" className="icon-button" aria-label={t("Move “{name}” up", { name: line.name })} title={t("Move up")} disabled={index === 0} onClick={() => change((now) => moveOwn(now, index, -1))}>
                   <ArrowUp size={18} aria-hidden="true" />
                 </button>
@@ -118,7 +118,7 @@ function OwnLines() {
                   onChange={(formula) => change((now) => changeOwn(now, index, { formula }), `own-formula-${index}`)}
                   rate={math.from(line.rate)}
                   subtotal={above}
-                  result={at < 0 ? undefined : quotes.moneyOf(config.currency, config.locale)(lines[at].amount)}
+                  result={at < 0 ? undefined : lines[at].lost ? "?" : quotes.moneyOf(config.currency, config.locale)(lines[at].amount)}
                 />
               ) : null}
             </li>

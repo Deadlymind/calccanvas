@@ -58,9 +58,17 @@ export function useKept({ id, draft, at, keep, changed, onSwap, onOther }: Proje
   const changedAt = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: notes the moment of every change
   useEffect(() => {
-    if (changed) changedAt.current = Date.now();
+    if (!changed) return;
+    changedAt.current = Date.now();
+    rememberLast(id);
   }, [draft, changed]);
   const gone = useRef(false);
+  // A project stands on the shelf from its first change on: the page may be closed before the kit has written it down.
+  useEffect(() => {
+    if (!latest.writes || gone.current || readShelf().some((one) => one.id === id && one.title === title)) return;
+    rememberLast(id);
+    putOnShelf({ id, title, at: Date.now() });
+  }, [latest.writes, id, title]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the shelf notes the title a project has whenever it is saved
   useEffect(() => {
     if (!savedAt || gone.current) return;
@@ -71,30 +79,23 @@ export function useKept({ id, draft, at, keep, changed, onSwap, onOther }: Proje
   useEffect(() => {
     let here = true;
     const unsaved = () => !gone.current && now.current.writes && changedAt.current >= (now.current.savedAt ?? 0);
-    // The kit writes the project itself at these moments.
-    const leave = () => {
-      if (!unsaved()) return;
-      rememberLast(id);
-      putOnShelf({ id, title: now.current.title, at: Date.now() });
-    };
     /** What is being written here goes first. The kit puts the version of the other tab aside then. */
     const look = async () => {
-      const entry = readShelf().find((one) => one.id === id);
-      const { savedAt: mine } = now.current;
-      if (!mine || gone.current || unsaved() || (entry && entry.at <= mine)) return;
-      const stored = entry && (await readProject(id).catch(() => undefined));
-      if (!here || unsaved() || (entry && !stored) || (stored && same(stored.draft, now.current.draft))) return;
+      if (!now.current.savedAt || gone.current || unsaved()) return;
+      const there = readShelf().some((one) => one.id === id);
+      // The project itself knows best when it was written: a page that is being closed does not tell the shelf.
+      const stored = there ? await readProject(id).catch(() => undefined) : undefined;
+      if (!here || unsaved() || (there && (!stored || stored.at <= (now.current.savedAt ?? 0) || same(stored.draft, now.current.draft)))) return;
       hear.current(stored);
     };
-    const turn = () => (document.visibilityState === "hidden" ? leave() : void look());
+    const turn = () => {
+      if (document.visibilityState === "visible") void look();
+    };
     const silence = hearShelf(() => void look());
-    addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", turn);
     return () => {
       here = false;
-      leave();
       silence();
-      removeEventListener("pagehide", leave);
       document.removeEventListener("visibilitychange", turn);
     };
   }, [id]);

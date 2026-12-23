@@ -4,6 +4,7 @@
 import { type Config, isChoice, isNumber, type Question } from "./config";
 import type { Node, Parsed, Slip, Token, Value } from "./formula";
 import { formula, math, quotes } from "./kit";
+import { bare } from "./names";
 import type { Fault } from "./quote";
 
 export type Problem = { where: string; text: string; values: Record<string, string>; at: number; to: number };
@@ -37,11 +38,28 @@ const related = (one: string, other: string): boolean => {
   while (same < one.length && one[same] === other[same]) same += 1;
   return same === one.length || same === other.length || (same > 3 && same * 2 >= Math.max(one.length, other.length));
 };
+/** "groesse" and "größe" are the same word. */
+const folded = (word: string): string => bare(word).replaceAll("ß", "ss").replace(/([aou])e/g, "$1");
+/** "gäste" for anzahl_der_gaste: one of the words that a name is made of. */
+const inside = (word: string, name: string): boolean => name.split("_").map(folded).includes(folded(word));
 const nearest = (word: string, list: readonly string[]): string | undefined =>
   list
-    .map((one) => ({ one, far: related(word, one) ? 1 : distance(word, one) }))
+    .map((one) => ({ one, far: Math.min(distance(word, one), related(word, one) || inside(word, one) ? 1 : Number.POSITIVE_INFINITY, folded(word) === folded(one) ? 0 : Number.POSITIVE_INFINITY) }))
     .filter(({ one, far }) => far <= Math.max(1, Math.floor(one.length / 3)))
     .sort((a, b) => a.far - b.far)[0]?.one;
+
+/** The question whose title somebody wrote into a formula, such as "Extra hours" instead of extra_hours. */
+function titled(source: string, place: number, config: Config): { key: string; at: number; to: number } | undefined {
+  const pieces = [...source.matchAll(/[\p{L}\p{M}\p{N}_]+/gu)].map(({ 0: text, index }) => ({ text: bare(text), at: index, to: index + text.length }));
+  const titles = config.questions.map(({ key, name }) => ({ key, words: bare(name).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean) })).sort((a, b) => b.words.length - a.words.length);
+  for (const [first, { at }] of pieces.entries())
+    for (const { key, words } of titles) {
+      const last = pieces[first + words.length - 1];
+      const reaches = last && at <= place && last.to >= place;
+      if (words.length > 1 && reaches && words.every((word, index) => pieces[first + index].text === word) && !/[^\p{L}\p{M}\p{N}\s]/u.test(source.slice(at, last.to))) return { key, at, to: last.to };
+    }
+  return undefined;
+}
 
 /** The first mistake in one formula, or nothing. Looks at every branch, not only at the one in use. */
 export function examine(use: Use, config: Config): Problem | undefined {
@@ -49,6 +67,7 @@ export function examine(use: Use, config: Config): Problem | undefined {
   const names = config.questions.map((question) => question.key);
   const wrong = (text: string, { at, to }: { at: number; to: number }, values: Record<string, string> = {}) => formula.slip(text, { at, to }, values);
   const unknown = (name: string, place: Node) => {
+    if (config.questions.some((question) => question.options.some((option) => [option.key, bare(option.name)].includes(bare(name))))) return wrong("“{name}” is an option, so it needs quotation marks: \"{name}\".", place, { name });
     const guess = nearest(name, names);
     return guess ? wrong("There is no answer called “{name}”. Did you mean “{guess}”?", place, { name, guess }) : wrong("There is no answer called “{name}”.", place, { name });
   };
@@ -169,8 +188,80 @@ export function examine(use: Use, config: Config): Problem | undefined {
   } catch (error) {
     const { message, values, at, to } = error as Slip;
     if (!values) throw error;
+    // Several words in a row may be the title of a question.
+    const title = titled(source, at, config);
+    if (title) return { where, text: "In formulas this answer is called “{name}”, in one word.", values: { name: title.key }, at: title.at, to: title.to };
     return { where, text: message, values, at, to };
   }
+}
+
+/** Something a formula may well mean, and more often does not. It counts as it stands, and the editor asks. */
+export function doubt({ where, source }: Use, config: Config): Problem | undefined {
+  let parsed: Parsed;
+  try {
+    parsed = quotes.parsed(source);
+  } catch {
+    return undefined;
+  }
+  const { tokens, node } = parsed;
+  const doubts: Problem[] = [];
+  const ask = (text: string, { at, to }: { at: number; to: number }, values: Record<string, string>) => doubts.push({ where, text, values, at, to });
+  const shown = ({ at, to }: { at: number; to: number }) => source.slice(at, to);
+  // Where a point groups thousands, 1.250 is more often a thousand than a little more than one.
+  const group = new Intl.NumberFormat(config.locale).formatToParts(1_234_567).find((part) => part.type === "group")?.value;
+  const thousand = group === "." ? tokens.find((token) => token.kind === "number" && /^[1-9]\d{0,2}\.\d{3}$/.test(token.text)) : undefined;
+  if (thousand) ask("“{text}” counts as {small}, because a point stands before the decimals. For a thousand write {large}.", thousand, { text: thousand.text, small: math.plain(math.from(thousand.text)), large: thousand.text.replace(".", "") });
+  /** Made of numbers and percents alone, such as 1 + 10%. */
+  const fixed = (part: Node): boolean => part.type === "number" || part.type === "percent" || (part.type === "group" && fixed(part.inner)) || (part.type === "pair" && "+-*/".includes(part.sign) && fixed(part.left) && fixed(part.right));
+  const look = (part: Node): void => {
+    if (part.type === "pair") {
+      const { left, right, sign } = part;
+      if ((sign === "+" || sign === "-") && right.type === "percent" && !fixed(left)) {
+        const before = left.type === "pair" && "+-".includes(left.sign) ? `(${shown(left)})` : shown(left);
+        ask("“{text}” alone is a very small number: 10% is 0.1. For a share of what stands before it, write {example}.", right, { text: shown(right), example: `${before} * (1 ${sign} ${shown(right)})` });
+      }
+      look(left);
+      look(right);
+    } else if (part.type === "call") {
+      // An "if" always has three values, so a decimal comma in it is a mistake that has been found already.
+      const comma = part.name === "if" ? -1 : tokens.findIndex((token, index) => formula.tight(tokens, index) && part.args.some((one, place) => place > 0 && part.args[place - 1].to <= token.at && token.to <= one.at));
+      if (comma > 0) {
+        const place = { at: tokens[comma - 1].at, to: tokens[comma + 1].to };
+        ask("“{text}” counts as two values. For one number write {number}, for two put a space after the comma.", place, { text: shown(place), number: shown(place).replace(",", ".") });
+      }
+      part.args.forEach(look);
+    } else if ("inner" in part) look(part.inner);
+  };
+  look(node);
+  return doubts[0];
+}
+/** Every doubt about the formulas of a calculator. */
+export const doubtsOf = (config: Config): Problem[] => formulasOf(config).flatMap((use) => doubt(use, config) ?? []);
+
+/** The numbers that formulas compare each answer with, or take from it: that is where a price may turn. */
+export function turnsOf(config: Config): Map<string, number[]> {
+  const turns = new Map<string, Set<number>>();
+  for (const { source } of formulasOf(config)) {
+    const names = new Set<string>();
+    const numbers = new Set<number>();
+    // What only multiplies, or is the outcome of an "if", is no turning point.
+    const visit = (node: Node, counts: boolean): void => {
+      if (node.type === "number") {
+        if (counts) numbers.add(Number(math.plain(node.num, 9)));
+      } else if (node.type === "name") names.add(node.name);
+      else if (node.type === "pair") for (const side of [node.left, node.right]) visit(side, node.sign !== "*" && node.sign !== "/");
+      else if (node.type === "call") node.args.forEach((one, index) => visit(one, node.name === "min" || node.name === "max" || (node.name !== "if" && index === 0)));
+      else if ("inner" in node) visit(node.inner, counts && node.type !== "percent");
+    };
+    try {
+      visit(quotes.parsed(source).node, false);
+    } catch {
+      continue;
+    }
+    for (const name of names) turns.set(name, new Set([...(turns.get(name) ?? []), ...numbers]));
+  }
+  // Too many of them would make too many combinations.
+  return new Map([...turns].map(([name, numbers]) => [name, [...numbers].slice(0, 6)]));
 }
 const optionsOf = (question: Question) => question.options.map((option) => `“${option.key}”`).join(", ");
 

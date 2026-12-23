@@ -38,8 +38,11 @@ export type Question<Text = string> = {
 /** A line of one's own on the quote: a supplement, a fee or something taken off. */
 export type Own<Text = string> = { key: string; name: Text; rate: number; formula: string };
 export type Answers = Record<string, number | boolean | string>;
-/** An order that is kept to see what a change of prices does to it. */
-export type Trial<Text = string> = { name: Text; answers: Answers; expected?: string };
+/**
+ * An order that is kept to see what a change of prices does to it. `day` is the day it was kept, as a day number:
+ * what is due in two weeks stays due in two weeks, or the calendar would look like a change of prices.
+ */
+export type Trial<Text = string> = { name: Text; answers: Answers; expected?: string; day?: number };
 export type Request = {
   way: "off" | "mail" | "form";
   /** Where the mail goes. */

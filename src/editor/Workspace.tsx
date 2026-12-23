@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { billOf, csvOf } from "@/engine/bill";
 import { type Answers, type Kind, kinds } from "@/engine/config";
-import { faultsOf, type Problem, problemsOf } from "@/engine/examine";
+import { doubtsOf, faultsOf, type Problem, problemsOf, rowsOf } from "@/engine/examine";
 import { quotes, today } from "@/engine/kit";
 import { check, type Draft, limits, openProject, readText, settleTexts, writeProject } from "@/engine/project";
 import { fromTemplate, type TemplateId, templateIds, templates } from "@/engine/templates";
@@ -21,6 +22,7 @@ import { Shelf } from "./Shelf";
 import { newId, readProject, type Stored } from "./shelf-store";
 import { TestOrders } from "./TestOrders";
 import { Toolbar } from "./Toolbar";
+import { useExtremes } from "./useExtremes";
 import { useKept } from "./useKept";
 import { addQuestion, duplicateQuestion, moveQuestion, newMark, nextTitle, opened, removeQuestion, type Work } from "./work";
 import "./workspace.css";
@@ -60,6 +62,9 @@ export function Workspace({ open, onOpen, opening }: Props) {
   const mistakes = useMemo(() => problemsOf(config), [config]);
   // Some mistakes need certain answers to show, such as dividing by a zero. They are pointed out, but they stop nothing.
   const problems = useMemo(() => [...mistakes, ...faultsOf(written.quote.faults).filter(({ where }) => !mistakes.some((one) => one.where === where))], [mistakes, written]);
+  // A condition that is shown in words says itself what it means.
+  const doubts = useMemo(() => doubtsOf(config).filter(({ where }) => !config.questions.some(({ key, showIf }) => where === `${key}.showIf` && rowsOf(showIf, config))), [config]);
+  const extremes = useExtremes(config);
 
   const [marked, mark] = useState<string | null>(null);
   const index = marked === null ? -1 : work.ids.indexOf(marked);
@@ -124,16 +129,18 @@ export function Workspace({ open, onOpen, opening }: Props) {
     change((now) => duplicateQuestion(now, id, copy));
     select(copy);
   };
-  /** Goes to a mistake: the right question, the right panel, the right field. */
+  /** Goes to a mistake or a doubt: the right question, the right panel, the right field. */
   const show = ({ where }: Problem) => {
     const dot = where.lastIndexOf(".");
     const own = where.slice(dot) === ".own";
     flushSync(() => {
+      setEmbedding(false);
       if (!own) mark(work.ids[config.questions.findIndex((question) => question.key === where.slice(0, dot))] ?? null);
       setTab(own ? "money" : "question");
       setDocked(true);
     });
-    const place = document.querySelector<HTMLElement>(`.machine [data-wrong="${CSS.escape(where)}"]`);
+    const name = CSS.escape(where);
+    const place = document.querySelector<HTMLElement>(`.machine :is([data-wrong="${name}"], [data-doubt="${name}"])`);
     (place?.querySelector("textarea") ?? place)?.focus();
   };
 
@@ -151,11 +158,43 @@ export function Workspace({ open, onOpen, opening }: Props) {
       return false;
     }
   };
+  /** What is allowed, but may surprise the owner once it is on the website. */
+  const warn = () => {
+    const [doubt] = doubts.filter(({ where }) => !problems.some((one) => one.where === where));
+    const lost = extremes?.lost;
+    const about = { id: "doubt", duration: 15_000 };
+    if (doubt) toast(t("Have a look at this formula."), { ...about, description: sayProblem(doubt), action: { label: t("Show it"), onClick: () => show(doubt) } });
+    else if (lost)
+      toast(t("Some answers have no price"), {
+        ...about,
+        description: t("Whoever chooses them is asked to get in touch."),
+        action: {
+          label: t("Show them"),
+          onClick: () => {
+            setEmbedding(false);
+            setAnswers(lost);
+          },
+        },
+      });
+  };
   const download = () => {
-    if (sound()) save(new Blob([page(config)], { type: "text/html" }), fileName(config.title, "html"));
+    if (!sound()) return;
+    save(new Blob([page(config)], { type: "text/html" }), fileName(config.title, "html"));
+    warn();
   };
   const embed = () => {
-    if (sound()) setEmbedding(true);
+    if (!sound()) return;
+    setEmbedding(true);
+    warn();
+  };
+  const billFile = (): File | undefined => {
+    const rows = billOf(config, answers, today(), { ...wordsOf(), rounding: t("Rounding") });
+    return rows && new File([csvOf(rows, config.currency)], fileName(config.title, "csv"), { type: "text/csv" });
+  };
+  const saveBill = () => {
+    const file = billFile();
+    if (file) save(file, file.name, { next: ["invoicecraft"] });
+    else toast.error(t("There is no price for these answers, so there is nothing to save."), { id: "sound" });
   };
   const saveFile = () => save(new Blob([writeProject(config)], { type: "application/json" }), fileName(title, "json"));
   const receive = async (file: File) => {
@@ -194,6 +233,7 @@ export function Workspace({ open, onOpen, opening }: Props) {
     },
     { id: "download", title: t("Download HTML"), group: files, keys: "mod+s", run: download },
     { id: "embed", title: t("Copy embed code"), group: files, run: embed, also: "html iframe website" },
+    { id: "save-bill", title: t("Save this estimate as CSV"), group: files, run: saveBill, also: "table spreadsheet invoice excel" },
     { id: "save-file", title: t("Save as a file"), group: files, keys: "mod+shift+s", run: saveFile, also: "json project" },
     { id: "open-file", title: t("Open a file"), group: files, keys: "mod+o", run: intake.pick, also: "json project" },
     { id: "preview", title: t("Preview"), group: looks, run: () => setPreview(!preview) },
@@ -201,16 +241,11 @@ export function Workspace({ open, onOpen, opening }: Props) {
     ...kinds.map((kind) => ({ id: `add-${kind}`, title: t("Add a question: {kind}", { kind: kindTitle(kind) }), group: questions, run: () => add(kind), when: !full })),
     ...templateIds.map((id) => ({ id: `new-${id}`, title: t("New project: {name}", { name: t(templates[id].name) }), group: files, run: () => start(id) })),
   ];
-  // The palette may hold on to a command from an earlier moment. It still has to work on the project as it is now.
-  const newest = useRef(commands);
-  useEffect(() => {
-    newest.current = commands;
-  });
-  useCommands(commands.map((command) => ({ ...command, run: () => newest.current.find(({ id }) => id === command.id)?.run() })));
+  useCommands(commands);
 
   const status = refused ? t("This browser keeps nothing. Save the project as a file.") : !open.keep && !changed ? t("An example to start from") : saved ? t("Saved in this browser") : t("Saving");
   return (
-    <DeskContext value={{ work, config, answers, setAnswers, written, problems, selected, select, change, hold, add, duplicate, show, ground, setGround, small }}>
+    <DeskContext value={{ work, config, answers, setAnswers, written, problems, doubts, extremes, billFile, selected, select, change, hold, add, duplicate, show, ground, setGround, small }}>
       <div className="workspace" data-user-content="" inert={opening}>
         <Toolbar status={status} canUndo={history.canUndo} canRedo={history.canRedo} onUndo={history.undo} onRedo={history.redo} preview={preview} onPreview={setPreview} narrow={narrow} onNarrow={setNarrow}>
           <Shelf
@@ -249,7 +284,7 @@ export function Workspace({ open, onOpen, opening }: Props) {
         </div>
         {small ? null : (
           <div className="rail enamel">
-            <TestOrders />
+            <TestOrders onSave={saveBill} />
           </div>
         )}
         <Machine
@@ -261,6 +296,7 @@ export function Workspace({ open, onOpen, opening }: Props) {
           }}
           onDownload={download}
           onEmbed={embed}
+          onSaveBill={saveBill}
         />
       </div>
       {embedding ? <Embed config={config} onClose={() => setEmbedding(false)} /> : null}

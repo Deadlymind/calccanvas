@@ -50,11 +50,22 @@ export function createFormula(math: MathKit) {
   const signs: Record<string, string> = { "×": "*", "·": "*", "÷": "/", "−": "-", "–": "-", "≤": "<=", "≥": ">=", "≠": "!=", "<>": "!=", "==": "=", "&&": "and", "||": "or" };
   const quotes: Record<string, string> = { '"': '"', "'": "'", "“": "”", "„": "“”", "«": "»", "‘": "’" };
 
+  /** The one way to write numbers, for everything that looks like another one. */
+  const plainly = (place: Place) => slip("Write numbers with a point and without separators, like 1250.50.", place);
+  /** Whether this comma stands between two digits without a space, like the one in 12,5. */
+  const tight = (tokens: readonly Token[], at: number): boolean => {
+    const [before, comma, after] = [tokens[at - 1], tokens[at], tokens[at + 1]];
+    return comma?.kind === "sign" && comma.text === "," && before?.kind === "number" && after?.kind === "number" && before.to === comma.at && comma.to === after.at;
+  };
+
   const read = (source: string): Token[] => {
-    const tokens: Token[] = [];
+    let tokens: Token[] = [];
     const shape = /\s+|(\d+(?:\.\d+)?|\.\d+)|([\p{L}_][\p{L}\p{M}\p{N}_]*)|(<=|>=|<>|!=|==|&&|\|\||[-+*/%()=<>,;×·÷−–≤≥≠])/uy;
     let at = 0;
     while (at < source.length) {
+      // 1'250 is a number to some people, and never the beginning of a text.
+      const last = tokens[tokens.length - 1];
+      if (/['’]/.test(source[at]) && last?.kind === "number" && last.to === at && /^\d{3}(?!\d)/.test(source.slice(at + 1))) throw plainly({ at: last.at, to: at + 4 });
       const closing = quotes[source[at]];
       if (closing) {
         let end = at + 1;
@@ -75,6 +86,15 @@ export function createFormula(math: MathKit) {
       at = to;
     }
     tokens.push({ kind: "end", text: "", at: source.length, to: source.length });
+    // Where semicolons stand between the values, a comma between two digits is a decimal one: min(hours * 1,5; 8).
+    if (tokens.some((token) => token.kind === "sign" && token.text === ";"))
+      tokens = tokens.reduce<Token[]>((all, token, index) => {
+        if (index > 1 && tight(tokens, index - 1) && all.length > 1 && all[all.length - 1].text === "," && !all[all.length - 2].text.includes(".") && !token.text.includes(".")) {
+          const whole = all[all.length - 2];
+          return [...all.slice(0, -2), { kind: "number", text: `${whole.text}.${token.text}`, at: whole.at, to: token.to }];
+        }
+        return [...all, token];
+      }, []);
     return tokens;
   };
 
@@ -90,6 +110,8 @@ export function createFormula(math: MathKit) {
       return tokens[index - 1];
     };
     const shown = (token: Token) => source.slice(token.at, token.to);
+    /** Two numbers in a row are one that somebody wrote in another way, such as 1 250. */
+    const split = () => index > 0 && tokens[index - 1].kind === "number" && here().kind === "number";
 
     // From the loosest sign to the tightest one.
     const chain = (inner: () => Node, ...wanted: string[]): Node => {
@@ -139,6 +161,7 @@ export function createFormula(math: MathKit) {
       if (is(")")) return step().to;
       if (here().kind === "end") throw slip("This bracket is opened but never closed.", opened);
       if (is(",", ";")) throw slip("“{sign}” only belongs between the values of a function.", here(), { sign: shown(here()) });
+      if (split()) throw plainly({ at: tokens[index - 1].at, to: here().to });
       throw slip("Something is missing before “{sign}”, such as + or *.", here(), { sign: shown(here()) });
     };
     const single = (): Node => {
@@ -152,6 +175,7 @@ export function createFormula(math: MathKit) {
         const name = otherNames[token.text] ?? token.text;
         const use = Object.hasOwn(functions, name) ? functions[name] : undefined;
         if (!use) throw slip("There is no function called “{name}”. You can use: {list}.", token, { name: shown(token), list: Object.keys(functions).join(", ") });
+        const from = index;
         const args: Node[] = [];
         if (!is(")")) {
           args.push(either());
@@ -161,7 +185,12 @@ export function createFormula(math: MathKit) {
           }
         }
         const end = close(opened);
-        if (args.length < use.least || args.length > use.most) throw slip("“{name}” works like this: {example}.", { at, to: end }, { name, example: use.example });
+        if (args.length < use.least || args.length > use.most) {
+          // A decimal comma makes two values out of one.
+          const comma = tokens.findIndex((_, place) => place > from && place < index && tight(tokens, place));
+          if (comma > 0) throw plainly({ at: tokens[comma - 1].at, to: tokens[comma + 1].to });
+          throw slip("“{name}” works like this: {example}.", { at, to: end }, { name, example: use.example });
+        }
         return { type: "call", name, args, at, to: end };
       }
       if (token.kind === "sign" && token.text === "(") {
@@ -177,7 +206,8 @@ export function createFormula(math: MathKit) {
     if (rest.kind === "end") return { source, tokens, node };
     const before = tokens[index - 1];
     const after = tokens[index + 1];
-    if (is(",") && before.kind === "number" && after.kind === "number") throw slip("Write numbers with a point and without separators, like 1250.50.", { at: before.at, to: after.to });
+    if (is(",") && before.kind === "number" && after.kind === "number") throw plainly({ at: before.at, to: after.to });
+    if (split()) throw plainly({ at: before.at, to: rest.to });
     if (is(",", ";")) throw slip("“{sign}” only belongs between the values of a function.", rest, { sign: shown(rest) });
     if (is(")")) throw slip("There is one closing bracket too many.", rest);
     throw slip("Something is missing between “{left}” and “{right}”, such as + or *.", { at: before.at, to: rest.to }, { left: shown(before), right: shown(rest) });
@@ -293,6 +323,6 @@ export function createFormula(math: MathKit) {
     return go(node);
   };
 
-  return { parse, evaluate, holds, isNumber, dayOf, functions, slip };
+  return { parse, evaluate, holds, isNumber, dayOf, functions, slip, tight };
 }
 export type FormulaKit = ReturnType<typeof createFormula>;

@@ -1,6 +1,6 @@
 "use client";
 import { useId, useMemo, useState } from "react";
-import { examine, faultsOf } from "@/engine/examine";
+import { doubt, examine, faultsOf } from "@/engine/examine";
 import { quotes, today } from "@/engine/kit";
 import { Brackets } from "@/formula/Brackets";
 import { FormulaField } from "@/formula/FormulaField";
@@ -40,7 +40,8 @@ export function Bench() {
   const answers = { hours, guests, date };
   const books = quotes.open(config, answers, day);
   const { lines, faults } = books.quote();
-  const problem = examine({ where: "yours.own", source, wants: "amount", rate: false, subtotal: false }, config) ?? faultsOf(faults)[0];
+  const use = { where: "yours.own", source, wants: "amount", rate: false, subtotal: false } as const;
+  const problem = examine(use, config) ?? faultsOf(faults)[0];
   const amount = lines.find((line) => line.from === "own")?.amount ?? 0n;
   return (
     <div className="bench enamel" data-user-content="">
@@ -75,7 +76,7 @@ export function Bench() {
         })}
       </ul>
       <div className="bench-own">
-        <FormulaField label={t("Write one yourself")} value={source} onChange={setSource} problem={problem} names={config.questions.map(({ key, name }) => ({ name: key, title: name }))} />
+        <FormulaField label={t("Write one yourself")} value={source} onChange={setSource} problem={problem} doubt={doubt(use, config)} names={config.questions.map(({ key, name }) => ({ name: key, title: name }))} />
         <div className="bench-view">{problem ? null : <Brackets source={source} config={config} answers={answers} result={quotes.moneyOf(config.currency, config.locale)(amount)} />}</div>
       </div>
     </div>
