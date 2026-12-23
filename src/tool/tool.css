@@ -129,6 +129,14 @@
   color: var(--muted);
   font-size: 12px;
 }
+/* In other languages the numbers and kinds of the items were torn in two on phones. */
+.calccanvas .cc-trigger span {
+  flex: none;
+}
+.calccanvas .cc-trigger small {
+  min-width: min-content;
+  overflow-wrap: normal;
+}
 .calccanvas:lang(en) .cc-trigger small {
   text-transform: capitalize;
 }
