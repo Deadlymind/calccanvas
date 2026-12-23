@@ -317,3 +317,9 @@
     min-height: 44px;
   }
 }
+
+/* Russian and Ukrainian stand in the letters of the device, which can be wide. */
+html:is([lang="ru"], [lang="uk"]) .order-keys .keep-key {
+  padding-inline: 8px;
+  font-size: 14px;
+}
