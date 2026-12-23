@@ -1,7 +1,7 @@
 /* Test orders: the two ends of the price range, and kept receipts in a groove */
 .tests {
   display: grid;
-  grid-template-columns: auto minmax(0, max-content) minmax(120px, 1fr);
+  grid-template-columns: auto minmax(0, max-content) minmax(min-content, 1fr);
   align-items: end;
   gap: 24px;
 }
@@ -51,6 +51,12 @@
   justify-content: start;
   gap: 11px 14px;
   margin-block-end: 3px;
+}
+/* Long words keep their letters together, and the receipts make room for them. */
+.order-keys .key {
+  min-width: min-content;
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 .keep-key {
   grid-row: 1 / 3;

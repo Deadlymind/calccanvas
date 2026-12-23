@@ -272,6 +272,10 @@ table {
     box-shadow 0.09s,
     background-color 0.15s;
 }
+/* Japanese has no spaces, but the browser knows where a word begins. */
+:where(html[lang="ja"]) .key {
+  word-break: auto-phrase;
+}
 .key svg {
   flex: none;
 }
@@ -475,6 +479,7 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) body :is(h1, h2, h3,
   gap: 2px;
 }
 .page-menu a {
+  min-height: 45px;
   padding-block: 12px;
 }
 
