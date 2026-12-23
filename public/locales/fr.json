@@ -2,7 +2,7 @@
   "48-hour turnaround": "Livraison sous 48 heures",
   "A seasonal menu for your guests.": "Un menu de saison pour vos invités.",
   "Accent": "Couleur d’accentuation",
-  "Add a widget title in Style.": "Ajoutez un titre au widget dans l’onglet « Style ».",
+  "Add a widget title in Style.": "Ajoutez un titre au widget dans l’onglet « Style ».",
   "Add choice": "Ajouter une option",
   "Add item": "Ajouter un poste",
   "Adjust your rates, check the estimate and download the widget.": "Ajustez vos tarifs, faites un essai et téléchargez votre widget.",
@@ -53,7 +53,7 @@
   "Copy embed code": "Copier le code d’intégration",
   "Copy estimate": "Copier le devis",
   "Copy the estimate below": "Copiez le devis ci-dessous",
-  "Copy the selected code using your device’s copy command.": "Utilisez la commande « Copier » de votre appareil pour copier le code sélectionné.",
+  "Copy the selected code using your device’s copy command.": "Utilisez la commande « Copier » de votre appareil pour copier le code sélectionné.",
   "Currency": "Devise",
   "Custom": "Personnalisé",
   "Custom development for your business.": "Un développement sur mesure pour votre entreprise.",
@@ -245,5 +245,5 @@
   "select": "liste déroulante",
   "slider": "curseur",
   "toggle": "case à cocher",
-  "{item} quantity": "Quantité pour « {item} »"
+  "{item} quantity": "Quantité pour « {item} »"
 }
