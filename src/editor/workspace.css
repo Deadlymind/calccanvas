@@ -58,10 +58,22 @@
   white-space: nowrap;
 }
 @container top (max-width: 460px) {
+  /* Where a language has no room for the word, it drops out as a whole and is not cut in the middle. */
+  .project-button {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0 7px;
+    height: 44px;
+    padding: 0 8px;
+    overflow: hidden;
+  }
+  .project-button > :is(svg, .project-word) {
+    height: 44px;
+    line-height: 44px;
+  }
   .project-word {
     position: static;
     width: auto;
-    height: auto;
     clip-path: none;
   }
   .project-title {
@@ -284,7 +296,7 @@ html[data-curtain] .workspace[inert] :is(.workspace-top, .sheet, .rail, .machine
     display: none;
   }
   .view-button {
-    padding-inline: 10px;
+    padding-inline: 8px;
   }
   html:has(.workspace) {
     scroll-padding-block-end: 160px;

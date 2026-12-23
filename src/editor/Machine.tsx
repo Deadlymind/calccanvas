@@ -38,6 +38,17 @@ export function Machine({ tab: wanted, open, onTab, onDownload, onEmbed, onSaveB
   useEffect(() => {
     body.current?.scrollTo(0, 0);
   }, [tab, selected]);
+  useEffect(() => {
+    const panel = body.current;
+    if (!panel) return;
+    // A key that turns up below takes room away from the panel. Whoever is typing goes on seeing the field.
+    const watch = new ResizeObserver(() => {
+      const field = document.activeElement;
+      if (field && panel.contains(field)) (field.closest(".formula, .text-field, .amount") ?? field).scrollIntoView({ block: "nearest" });
+    });
+    watch.observe(panel);
+    return () => watch.disconnect();
+  }, []);
   const lost = written.quote.faults.length > 0;
   const unpriced = extremes?.lost;
   return (

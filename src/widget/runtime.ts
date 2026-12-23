@@ -722,8 +722,7 @@ export function createWidget(math: MathKit, formula: FormulaKit, quotes: QuoteKi
         el("h1", {}, config.title),
         el("p", {}, date()),
         el("table", {}, el("tbody", {}, ...items.map((one) => row(one)), ...between.map((one) => row(one)), row({ key: "", name: words.total, amount: sum }, true), ...last.map((one) => row(one)))),
-        el("p", {}, quote.faults.length ? words.fault : ""),
-        el("p", {}, config.footer),
+        ...[quote.faults.length ? words.fault : "", config.footer].filter(Boolean).map((text) => el("p", {}, text)),
       );
       frame.contentWindow.addEventListener("afterprint", () => setTimeout(() => frame.remove(), 200));
       frame.contentWindow.focus();

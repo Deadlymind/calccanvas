@@ -21,7 +21,7 @@ It is one of the free [Loadout](https://deadlymind.com/en/loadout) apps.
 - **Requests.** By mail, with the estimate written out line by line, or with a form that posts to an address of yours. Visitors can also compare up to three estimates, copy them and print them.
 - **On to the invoice.** The estimate in the editor can be saved as CSV or sent to another Loadout app, with one row for every line, the discount and the minimum order included. The rows and their tax come to exactly the total.
 - **Three ways out.** Code that blends in, a sealed frame for website builders that remove scripts, or an HTML page of its own. Each carries everything it needs.
-- **Several projects,** kept in the browser, and saved and opened as files. Files from the first version still open.
+- **Several projects,** kept in the browser, and saved and opened as files. Files from the classic design open, too.
 
 Twenty languages, light and dark, on phones too.
 

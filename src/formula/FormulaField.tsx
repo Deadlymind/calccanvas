@@ -29,11 +29,11 @@ export function FormulaField({ label, bare = false, value, onChange, problem, do
   useLocale();
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
-  const wrong = problem !== undefined;
+  const noted = problem ? "wrong" : doubt && "doubt";
   useEffect(() => {
-    // A warning elsewhere may take room away just now. The mistake and its explanation stay in view of whoever is writing.
-    if (wrong && document.activeElement === field.current) field.current?.closest(".formula")?.scrollIntoView({ block: "nearest" });
-  }, [wrong]);
+    // The formula and what is said about it stay in view of whoever is writing.
+    if (noted && document.activeElement === field.current) field.current?.closest(".formula")?.scrollIntoView({ block: "nearest" });
+  }, [noted]);
   /** Puts a word where the caret is, with the caret `back` letters before its end. */
   const insert = (name: string, back = 0) => {
     const input = field.current;

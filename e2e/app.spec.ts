@@ -59,6 +59,34 @@ const shared = {
   compare: true,
   request: { way: "form", address: "https://forms.example/share" },
 };
+/** A project exactly as the editor stored it on 22 December 2026, its first day online. */
+const december = {
+  version: 2,
+  title: "What a shop costs",
+  intro: { key: "Custom development for your business." },
+  footer: { key: "This estimate covers the cost of building the website. Hosting is billed separately." },
+  currency: "EUR",
+  style: "classic",
+  accent: "#4d55c3",
+  questions: [
+    { key: "pages", kind: "slider", name: { key: "Pages" }, help: "", min: 1, max: 30, step: 1, unit: "", start: 5, way: "each", rate: 140, tiers: [], above: false, formula: "", options: [], showIf: "" },
+    { key: "cms", kind: "switch", name: { key: "Content management" }, help: "", min: 0, max: 10, step: 1, unit: "", start: true, way: "each", rate: 360, tiers: [], above: false, formula: "", options: [], showIf: "" },
+    { key: "shop", kind: "switch", name: { key: "E-commerce" }, help: "", min: 0, max: 10, step: 1, unit: "", start: false, way: "each", rate: 1300, tiers: [], above: false, formula: "", options: [], showIf: "" },
+    { key: "products", kind: "stepper", name: { key: "Products to enter" }, help: { key: "Text and pictures come from you." }, min: 0, max: 500, step: 10, unit: "", start: 20, way: "each", rate: 4, tiers: [], above: false, formula: "", options: [], showIf: "shop" },
+    { key: "training", kind: "slider", name: { key: "Training hours" }, help: "", min: 0, max: 10, step: 1, unit: "", start: 2, way: "each", rate: 45, tiers: [], above: false, formula: "", options: [], showIf: "" },
+  ],
+  fee: 600,
+  own: [],
+  minimum: 0,
+  discount: 0,
+  threshold: 0,
+  tax: 0,
+  taxed: false,
+  deposit: 0,
+  compare: false,
+  request: { way: "off", mail: "", address: "", phone: false, note: false },
+  trials: [{ name: { key: "Small shop" }, answers: { pages: 8, cms: true, shop: true, products: 60, training: 2 }, expected: "3630" }],
+};
 async function openProject(page: Page, project: Record<string, unknown> & { title: string }): Promise<void> {
   await openEditor(page);
   await choose(page, "ControlOrMeta+o", { name: "project.json", text: JSON.stringify(project) });
@@ -326,6 +354,10 @@ test.describe("the editor", () => {
     await formula.fill("min(children * 1,5, 80)");
     const note = panel(page).locator(".field-doubt");
     await expect(note).toHaveText("“1,5” counts as two values. For one number write 1.5, for two put a space after the comma.");
+    // The key that turns up below takes room away, but not from what somebody is writing.
+    await expect(page.locator(".problem-key")).toBeVisible();
+    await expect(formula).toBeInViewport({ ratio: 1 });
+    await expect(note).toBeInViewport({ ratio: 1 });
     await picture(page, "app-editor-doubt");
     // It counts as it stands: the smallest of 18, 5 and 80, and a fifth of it for the weekend.
     await expect(display(page)).toHaveText(says("£294.00"));
@@ -543,6 +575,41 @@ test.describe("the editor", () => {
     await page.goto("/faq/");
     await openEditor(page);
     await expect(title).toHaveText("Gone again");
+  });
+
+  test("opens what was stored on its first day online", async ({ page }) => {
+    await page.goto("/faq/");
+    await page.evaluate(async (value) => {
+      const [id, at] = ["k3x9m2qa", Date.UTC(2026, 11, 22, 21)];
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open("loadout", 1);
+        request.onupgradeneeded = () => request.result.createObjectStore("drafts");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise((resolve) => {
+        const change = db.transaction("drafts", "readwrite");
+        change.objectStore("drafts").put({ version: 2, at, value }, `project-${id}`);
+        change.oncomplete = resolve;
+      });
+      db.close();
+      localStorage.setItem("calccanvas:projects", JSON.stringify([{ id, title: value.title, at }]));
+      localStorage.setItem("calccanvas:last", id);
+    }, december);
+    await openEditor(page);
+    const title = page.getByRole("textbox", { name: "Title", exact: true });
+    await expect(title).toHaveText("What a shop costs");
+    // 5 pages at 140, 360, 2 hours at 45 and the fee of 600.
+    await expect(display(page)).toHaveText(says("€1,750.00"));
+    // 8 pages at 140, 360, 1300, 60 products at 4, 90 and 600. It was kept when a page cost 130.
+    const order = page.locator(".receipt").first();
+    await expect(order.locator(".receipt-total")).toContainText("€3,710.00");
+    await expect(order.locator(".receipt-change")).toContainText("+€80.00");
+    await title.fill("What a larger shop costs");
+    await kept(page);
+    await page.reload();
+    await expect(title).toHaveText("What a larger shop costs");
+    await expect(display(page)).toHaveText(says("€1,750.00"));
   });
 
   test("keeps a project in step between two tabs", async ({ page, context }) => {
@@ -1104,6 +1171,31 @@ for (const [width, height] of [
   });
 }
 
+test("has the pages and the other design in the menu of a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const lang of ["en", "ru", "ar"]) {
+    await openEditor(page, `/editor/?lang=${lang}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    // The header of a phone has no room for the button.
+    await expect(page.locator(".top-tools > .ld-design")).toBeHidden();
+    await page.locator(".page-menu-button").click();
+    const rows = page.locator(".page-menu a");
+    await expect(rows).toHaveCount(5);
+    await expect(rows.last()).toHaveAttribute("data-design", "classic");
+    expect(Math.min(...(await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height))))).toBeGreaterThanOrEqual(44);
+    expect(await overflow(page)).toEqual([]);
+    await picture(page, `app-menu-${lang}`);
+    await page.keyboard.press("Escape");
+    // The word on the key of the projects is there as a whole, or not at all.
+    const word = await page.locator(".project-button").evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const text = button.querySelector(".project-word")?.getBoundingClientRect();
+      return text && (text.top >= box.bottom - 1 ? "gone" : text.left >= box.left && text.right <= box.right ? "whole" : `${box.left} to ${box.right}, ${text.left} to ${text.right}`);
+    });
+    expect(["whole", "gone"]).toContain(word);
+  }
+});
+
 for (const [name, width, height] of [
   ["wide", 1280, 720],
   ["phone", 390, 844],
@@ -1181,6 +1273,9 @@ for (const theme of ["light", "dark"] as const) {
     await check("a question");
     await panel(page).getByRole("textbox", { name: "Formula" }).fill("30 + rate * childs");
     await check("a mistake");
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await panel(page).getByRole("textbox", { name: "Formula" }).fill("min(children * 1,5, 80)");
+    await check("a doubt");
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     await page.locator(".tools-add").nth(1).click();
     await check("kinds of questions");

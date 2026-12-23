@@ -1,3 +1,4 @@
+import { DesignNote } from "@/design/DesignSwitch";
 import { metaOf } from "../meta";
 import { ClearWork } from "./ClearWork";
 import "@/ui/roll.css";
@@ -36,6 +37,7 @@ export default function Page() {
           <h2>What this browser keeps</h2>
           <div>
             <p>Your projects, the language and the light or dark theme are stored in this browser, so that you find them again. They are not sent anywhere. Other people who use this browser profile can open them.</p>
+            <DesignNote />
             <ClearWork />
           </div>
         </section>

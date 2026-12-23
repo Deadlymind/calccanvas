@@ -13,7 +13,7 @@ const questions = [
   ["Can a question depend on another answer?", "Yes. Any question can appear only when an earlier answer fits, and while it is hidden it costs nothing."],
   ["Why is the total never a penny off?", "Amounts are kept as exact fractions, not as rounded decimals. Each line of the estimate is rounded once, halves away from zero, the way it is done on an invoice."],
   ["How do I keep my work?", "The editor keeps your projects in this browser as you go. Save a project file to move to another device or to have a copy."],
-  ["Can I open projects from the earlier version?", "Yes. Open the .json file in the editor. Items, prices, tax and deposit are carried over as they were."],
+  ["Can I open a project from the classic design?", "Yes. Save it there, then open the .json file in this editor. Items, prices, tax and deposit are carried over as they were. The classic design cannot open files from this one."],
   ["What does it cost?", "Nothing. There is no account and no advertising, exported calculators show no branding, and the source is open."],
 ] as const;
 

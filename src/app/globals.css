@@ -510,6 +510,10 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) body :is(h1, h2, h3,
   .page-menu-button {
     display: grid;
   }
+  /* Its row in the menu does the same. */
+  .top .ld-design {
+    display: none;
+  }
 }
 @media (max-width: 420px) {
   .top {
