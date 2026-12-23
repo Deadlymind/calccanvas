@@ -272,6 +272,11 @@ table {
     box-shadow 0.09s,
     background-color 0.15s;
 }
+/* The words of other languages are longer. A key makes room for them, and tears none apart. */
+html:not([lang="en"]) .key {
+  min-width: auto;
+  overflow-wrap: break-word;
+}
 /* Japanese has no spaces, but the browser knows where a word begins. */
 :where(html[lang="ja"]) .key {
   word-break: auto-phrase;
@@ -518,6 +523,37 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) body :is(h1, h2, h3,
   /* Its row in the menu does the same. */
   .top .ld-design {
     display: none;
+  }
+}
+/* The names of the pages are longer in other languages. First the gaps make room for them, then they move into the menu. */
+@media (min-width: 861px) and (max-width: 1240px) {
+  html:not([lang="en"]) .top {
+    gap: 14px;
+  }
+  html:not([lang="en"]) .top .top-pages a {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 1000px) {
+  html:not([lang="en"]) .top .top-pages {
+    display: none;
+  }
+  html:not([lang="en"]) .top-tools {
+    margin-inline-start: auto;
+  }
+  html:not([lang="en"]) .page-menu-button {
+    display: grid;
+  }
+}
+@media (max-width: 1099px) {
+  html:is([lang="ru"], [lang="uk"], [lang="vi"]) .top .top-pages {
+    display: none;
+  }
+  html:is([lang="ru"], [lang="uk"], [lang="vi"]) .top-tools {
+    margin-inline-start: auto;
+  }
+  html:is([lang="ru"], [lang="uk"], [lang="vi"]) .page-menu-button {
+    display: grid;
   }
 }
 @media (max-width: 420px) {

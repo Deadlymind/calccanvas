@@ -922,9 +922,11 @@ test.describe("what comes out", () => {
     await expect.poll(() => dress(pasted)).toEqual(["rgb(255 253 245)", "rgb(11 95 165)"]);
     expect(slow.problems).toEqual([]);
 
-    // In a part of a page that scrolls by itself, nothing of it reaches out of there.
-    const boxed = await elsewhere(context, `<!doctype html><style>body{margin:0}main{height:300px;overflow:auto}</style><main>${await code.inputValue()}</main>`);
-    await expect(boxed.site.locator(".total-sum")).toHaveText("£341.28");
+    // The same code twice on a page: each counts by itself. In a part that scrolls, nothing reaches out of there.
+    const box = `<main>${await code.inputValue()}</main>`;
+    const boxed = await elsewhere(context, `<!doctype html><style>body{margin:0}main{height:300px;overflow:auto}</style>${box}${box}`);
+    await boxed.site.getByRole("button", { name: "Children: one more" }).last().click();
+    await expect(boxed.site.locator(".total-sum")).toHaveText(["£341.28", "£342.24"]);
     expect(await boxed.site.evaluate(() => [document.documentElement.scrollHeight <= innerHeight, (document.querySelector("main")?.scrollHeight ?? 0) > 600])).toEqual([true, true]);
     expect(boxed.problems).toEqual([]);
 
@@ -1184,6 +1186,25 @@ for (const [width, height] of [
     await picture(page, `app-width-${width}-home`);
   });
 }
+
+test("keeps the words on the tabs of a phone whole in a long language", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openEditor(page, "/editor/?lang=ru");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+  const lines = await page.locator(".machine-tabs button").evaluateAll((tabs) => {
+    const words = ["Вопрос", "Деньги", "Вид", "Посетители", "Проверка"];
+    return tabs.map((tab, at) => {
+      const text = [...tab.childNodes].find((node): node is Text => node instanceof Text);
+      if (!text) return "no word";
+      text.data = words[at];
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+    });
+  });
+  expect(lines).toEqual([1, 1, 1, 1, 1]);
+  expect(await overflow(page)).toEqual([]);
+});
 
 test("ends with its last line, and scrolls only where there is more to see", async ({ page }) => {
   // The browser of these tests hides its scroll bars. On Windows one takes 15 px beside every page.

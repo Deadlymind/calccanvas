@@ -36,6 +36,11 @@
     box-shadow 0.09s,
     background-color 0.15s;
 }
+/* Heavier than the rule that lets a button of another language break its words. */
+.machine .machine-tabs button {
+  overflow-wrap: normal;
+  hyphens: manual;
+}
 .machine-tabs button:hover {
   background: color-mix(in srgb, var(--key) 90%, var(--edge));
 }
@@ -244,5 +249,16 @@
   }
   .machine-embed {
     width: 46px;
+  }
+}
+/* Five words side by side, also in Russian. */
+@media (max-width: 350px) {
+  .machine-tabs {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  .machine-tabs button {
+    font-size: 0.75rem;
+    letter-spacing: -0.01em;
   }
 }
