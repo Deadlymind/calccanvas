@@ -3,6 +3,7 @@ import { Copy, RotateCcw } from "lucide-react";
 import { type CSSProperties, type ReactNode, useId } from "react";
 import { handOver } from "@/editor/handover";
 import { math, quotes, today } from "@/engine/kit";
+import { readParted } from "@/engine/project";
 import { t } from "@/i18n";
 import { copy } from "@/kit";
 import { AmountField } from "@/ui/AmountField";
@@ -24,15 +25,16 @@ const question = ({ config }: Shop, key: string) => {
 function Castles() {
   const shop = useShop();
   const { options, name } = question(shop, "castle");
+  const names = shop.draft.questions.find((one) => one.key === "castle")?.options.map((option) => readParted(option.name)) ?? [];
   const price = quotes.priceOf(shop.config.currency, shop.config.locale);
   return (
     <fieldset className="till-castles">
       <legend>{name}</legend>
-      {options.map((option) => (
+      {options.map((option, index) => (
         <label key={option.key} className="key castle-key">
           <input type="radio" name="till-castle" className="aloud" checked={shop.answers.castle === option.key} onChange={() => shop.answer("castle", option.key)} />
           <img src={option.picture} alt="" width={240} height={180} />
-          <span className="castle-name">{option.name}</span>
+          <span className="castle-name">{names[index]}</span>
           <span className="castle-price">{price(math.from(option.price))}</span>
           <span className="lamp" aria-hidden="true" />
         </label>

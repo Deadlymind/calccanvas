@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { setDictionary } from "../i18n";
 import { quotes } from "./kit";
-import { check, checkDraft, openProject, settleTexts, writeProject } from "./project";
+import { check, checkDraft, openProject, readParted, settleTexts, writeProject } from "./project";
 import { fromTemplate, newQuestion, templateIds, templates } from "./templates";
 
 afterEach(() => setDictionary("en", {}));
@@ -94,4 +94,14 @@ it("adds questions of every kind that work at once", () => {
     expect(check(project)).toEqual(project);
     expect(quotes.open(project, quotes.begin(project), 1).quote().faults).toEqual([]);
   }
+});
+
+it("lets a long word part on a narrow key and nowhere else", () => {
+  setDictionary("de", { "Dragon slide": "Drachen\u00adrutsche" });
+  const opened = fromTemplate("castle");
+  const parted = opened.questions.flatMap((question) => question.options.map((option) => readParted(option.name)));
+  expect(parted).toContain("Drachen\u00adrutsche");
+  const saved = writeProject(settleTexts(opened, "de"));
+  expect(saved).toContain("Drachenrutsche");
+  expect(saved).not.toContain("\u00ad");
 });

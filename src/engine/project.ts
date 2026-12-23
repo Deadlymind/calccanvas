@@ -32,7 +32,10 @@ export function mapTexts<A, B>(config: Config<A>, map: (text: A) => B): Config<B
     trials: config.trials.map((trial) => ({ ...trial, name: map(trial.name) })),
   };
 }
-export const readText = (text: DraftText): string => (typeof text === "string" ? text : t(text.key));
+/** With the soft hyphens of the dictionary, which say where a long word may part on a narrow key. */
+export const readParted = (text: DraftText): string => (typeof text === "string" ? text : t(text.key));
+/** Everywhere else a text is plain: it can be copied, typed over and saved. */
+export const readText = (text: DraftText): string => (typeof text === "string" ? text : readParted(text).replaceAll("\u00ad", ""));
 /** The draft as visitors get it: texts in the language of the page, numbers the way they are written there. */
 export const settleTexts = (draft: Draft, language: string): Config => ({ ...mapTexts(draft, readText), locale: draft.locale ?? localeFor(language, draft.currency) });
 

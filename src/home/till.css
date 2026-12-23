@@ -486,6 +486,10 @@
     overflow-wrap: normal;
     hyphens: manual;
   }
+  html:not([lang="en"]) .till-small .key {
+    gap: 0.4em;
+    font-size: 0.875rem;
+  }
 }
 
 /* Each price box is as wide as its name needs, so "Дополнительный" and "Drachenrutsche" stay whole. */
