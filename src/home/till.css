@@ -488,24 +488,41 @@
   }
 }
 
-/* Eight prices in a row: each box is as wide as its name needs, so "Дополнительный" and "Drachenrutsche" stay whole. */
-@media (min-width: 1241px) {
+/* Each price box is as wide as its name needs, so "Дополнительный" and "Drachenrutsche" stay whole. */
+html:not([lang="en"]) .drawer .field-name {
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+html:not([lang="en"]) .drawer-boxes {
+  grid-template-columns: repeat(8, minmax(min-content, 1fr));
+}
+html:not([lang="en"]) .drawer .amount {
+  padding-inline: 10px;
+}
+html:not([lang="en"]) .drawer .amount:first-child {
+  padding-inline-start: 0;
+}
+html:not([lang="en"]) .drawer .amount:last-child {
+  padding-inline-end: 0;
+}
+@media (max-width: 1240px) {
   html:not([lang="en"]) .drawer-boxes {
-    grid-template-columns: repeat(8, minmax(min-content, 1fr));
+    grid-template-columns: repeat(4, minmax(min-content, 1fr));
   }
-  html:not([lang="en"]) .drawer .amount {
-    padding-inline: 10px;
-  }
-  html:not([lang="en"]) .drawer .amount:first-child {
+  html:not([lang="en"]) .drawer .amount:nth-child(4n + 1) {
     padding-inline-start: 0;
   }
-  html:not([lang="en"]) .drawer .amount:last-child {
-    padding-inline-end: 0;
+}
+@media (max-width: 760px) {
+  html:not([lang="en"]) .drawer-boxes {
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
   }
-  html:not([lang="en"]) .drawer .field-name {
-    font-size: 14px;
-    letter-spacing: -0.01em;
-    overflow-wrap: normal;
-    hyphens: manual;
+  html:not([lang="en"]) .drawer .amount:nth-child(2n + 1) {
+    padding-inline-start: 0;
+  }
+  html:not([lang="en"]) .drawer .amount:nth-child(2n) {
+    padding-inline-end: 0;
   }
 }
