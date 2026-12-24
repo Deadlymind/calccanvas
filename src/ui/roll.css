@@ -88,6 +88,18 @@
   letter-spacing: -0.05em;
   line-height: 1;
 }
+/* Beside a large sum there is no room for "Voraussichtlich" on a phone: the sum takes the next line then. */
+@media (max-width: 420px) {
+  html:not([lang="en"]) .roll-total {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+  }
+  html:not([lang="en"]) .roll-total strong {
+    margin-inline-start: auto;
+  }
+}
 @media (max-width: 940px) {
   .page-top {
     grid-template-columns: minmax(0, 1fr);
